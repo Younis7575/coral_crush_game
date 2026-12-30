@@ -12,3 +12,5 @@
 *.keystore
 /.utmp/
 *.jks
+*.aab
+*.apk
