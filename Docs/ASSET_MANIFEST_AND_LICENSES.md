@@ -2,7 +2,8 @@
 
 | Asset | Source | Licence |
 |---|---|---|
-| Characters, animations, outfits | `Tools/Blender/build_characters.py` | Made for this project |
+| Characters, outfits | `Tools/Blender/build_characters.py` | Made for this project |
+| Animation clips | `Tools/Blender/motion.py` | Made for this project, no motion capture |
 | Worlds, obstacles, sea life, items, boards | `Tools/Blender/build_world.py` | Made for this project |
 | Shop pictures, portraits, app icon | `build_world.py --pics`, `render_portraits.py`, `render_icon.py`, `Tools/UI/make_icon.py` | Made for this project |
 | World pictures | Screenshots of the game | Made for this project |

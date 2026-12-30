@@ -30,3 +30,6 @@ File `coral_rush.db` in the app's private folder (`Application.persistentDataPat
 ## Differences from the schema in the brief
 * Prices, names and mission texts stay in ScriptableObjects, because they are design data and change with an app update. The database holds only player data.
 * Version 2 adds `xp_earned` and `world_id` to `RunHistory`.
+* Version 3 adds `PlayerStats` (stat, value): lifetime totals and records, started from the older tables.
+* At start, runs beyond the newest 500 are dropped, and old repeatable currency movements are replaced by one `archive` row for each currency, so the ledger still equals the wallet.
+* `EquippedItems` may have no `companion` row: that means no pal is equipped.

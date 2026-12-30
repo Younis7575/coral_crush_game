@@ -19,3 +19,8 @@ Mark each point on at least one slow and one fast phone.
 - [ ] Notch and gesture bar cover nothing
 - [ ] 15 minutes of play: no heat problem, no stutter
 - [ ] Listen to each music track and sound
+- [ ] Running at the start and after two minutes: feet do not slide, landing flows into the run
+- [ ] Update over version 2.0: coins, items and best score are still there, statistics are filled
+- [ ] Items with a level requirement show the lock; buy and take off a pal
+- [ ] Each world changes the colours of the interface; tap the runner in the menu
+- [ ] Bag: runs and statistics match the last runs

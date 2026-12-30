@@ -31,16 +31,16 @@ Open the folder from Unity Hub, open the scene, set the Game view to a portrait 
 |---|---|
 | `Core` | GameManager, EconomyService, MissionManager, ScoreManager, SpeedManager, ObjectPool, VfxManager, QualityManager, Haptics |
 | `Persistence` | SQLite access, migrations, backup, `PlayerStore` (all player data) |
-| `Player` | InputReader, PlayerMotor (pure movement rules), PlayerController, CollisionHandler, CharacterVisual, CameraRig |
+| `Player` | InputReader, PlayerMotor (pure movement rules), PlayerController, CollisionHandler, CharacterVisual, CompanionSwimmer, CameraRig |
 | `World` | PatternGenerator (always leaves a fair route), TrackSpawner, ObstacleField, Obstacle, ThemeDirector, AmbientLife |
 | `Collectibles`, `Chaser`, `Audio`, `UI` | Coins, gems and power-ups, chasing shark, sound, all screens |
 | `Data` | ScriptableObject definitions |
-| `Services` | Interfaces for ads, purchases, analytics, crash reports and cloud save. Not connected |
+| `Services` | Interfaces for ads, purchases, leaderboards, analytics, crash reports and cloud save. Not connected |
 | `Editor` | GameSceneBuilder, ProjectValidator, BuildTools |
 
 Collisions use a small custom volume field instead of physics, so results do not depend on frame rate. Track pieces, obstacles, coins and pickups are pooled.
 
-Tuning lives in `Assets/_Game/ScriptableObjects`: `GameplayConfig` (speed, jump, spacing), `EconomyConfig` (rewards, levels), `Character_*`, `Skin_*`, `Trail_*`, `Board_*`, `Item_*`, `Bundle_*`, `Upgrade_*`, `Goal_*` (missions and achievements), `World_*` and `GameCatalog`.
+Tuning lives in `Assets/_Game/ScriptableObjects`: `GameplayConfig` (speed, jump, spacing), `EconomyConfig` (rewards, levels), `Character_*`, `Skin_*`, `Trail_*`, `Board_*`, `Pal_*`, `Item_*`, `Bundle_*`, `Upgrade_*`, `Goal_*` (missions and achievements), `World_*` and `GameCatalog`.
 
 > **Important:** the menu item **Coral Rush > Build Game Scene** regenerates the scene, prefabs and data assets, and overwrites manual edits to them, except `GameplayConfig` and `EconomyConfig`. After hand editing, either stop using that menu item or make the change in `GameSceneBuilder.cs`.
 
@@ -49,7 +49,7 @@ Tuning lives in `Assets/_Game/ScriptableObjects`: `GameplayConfig` (speed, jump,
 1. Import the model. Unity reads FBX directly; convert GLB to FBX in Blender, or add a glTF importer package.
 2. In the model's **Rig** tab choose Generic, or Humanoid if its clips are Humanoid.
 3. Create a prefab: an empty root with `CharacterVisual`, and the model as a child, facing +Z with feet at y = 0 and about 1.6 m tall.
-4. Put the `Animator` on the object the clip paths start from (for the included characters this is the `Rig` child). Add `AnimationEventRelay` to that same object.
+4. Put the `Animator` on the object the clip paths start from (for the included characters this is the `Rig` child).
 5. Assign the Animator to `CharacterVisual`, and assign the prefab to a `Character_*` asset.
 
 Bones named `Chest`, `FootL`, `FootR` and `HandR` receive the jetpack, boots and magnet. Without them the gear follows the character root.
@@ -58,9 +58,9 @@ Bones named `Chest`, `FootL`, `FootR` and `HandR` receive the jetpack, boots and
 
 `Assets/_Game/Animations/Runner.controller` has one state per clip. The states need these exact names; code crossfades between them, so no transitions are needed.
 
-`Idle Run Jump Fall Land Slide Roll DodgeLeft DodgeRight Stumble Crash Victory Hoverboard Jetpack`
+`Idle IdleLook Wave Run Jump JumpR Fall Land Slide Roll Stumble Crash Victory Hoverboard Jetpack`
 
-`Run` uses the float parameter `RunSpeed` as its speed multiplier and carries two `Footstep` events. To use other clips, create an Animator Override Controller.
+`Run`, `Land` and `Stumble` are blend trees over the float parameter `Speed` (metres per second). Each running clip covers one stride at the speed in its name (`Run8` to `Run32`), with the left foot landing at the start and the right foot halfway, so the feet stay planted at every speed. `Rate` only corrects speeds outside that range. The clips come from `Tools/Blender/motion.py`; `MotionTests` measures the foot sliding. To use other clips, create an Animator Override Controller.
 
 ## Worlds
 
@@ -92,3 +92,7 @@ Window > General > Test Runner. EditMode covers rules, fairness, database, migra
 ## Documents
 
 See `Docs/`: audit, systems map, plan, risks, report, database schema, asset licences, Android release guide and manual test checklist.
+
+## Command line
+
+`Tools/ci/build.sh EndlessRunner.EditorTools.BuildTools.BuildApk -buildTarget Android` builds the APK and `Tools/ci/test.sh A EditMode` or `Tools/ci/test.sh B PlayMode` runs the tests in a copy of the project. Tests are always silent.

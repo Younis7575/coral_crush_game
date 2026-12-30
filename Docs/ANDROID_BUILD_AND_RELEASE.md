@@ -10,7 +10,7 @@ adb install -r Builds/CoralRush.apk
 ## Play Store build
 1. Create your own keystore: Project Settings > Player > Publishing Settings > Keystore Manager. Keep it and its passwords outside the project and make a backup. `*.keystore` and `*.jks` must never be committed.
 2. Decide the final package name now (`com.coralrush.runner`). It cannot change after publishing.
-3. Raise `bundleVersion` and `bundleVersionCode` for every upload. They are set in `GameSceneBuilder.cs` (now 2.0.0 / 2).
+3. Raise `bundleVersion` and `bundleVersionCode` for every upload. They are set in `GameSceneBuilder.cs` (now 2.1.0 / 3).
 4. Menu **Coral Rush > Build Play Store Bundle (AAB)** writes `Builds/CoralRush.aab`.
 5. Upload to **Internal testing** first.
 
