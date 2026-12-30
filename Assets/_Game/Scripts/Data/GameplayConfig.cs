@@ -54,6 +54,23 @@ namespace EndlessRunner
         public float boardDuration = 30f;
         public float jetpackHeight = 7f;
 
+        [Header("Ocean current and shark hunt")]
+        public float firstSectionDistance = 320f;
+        [Tooltip("Normal track between two sections.")]
+        public float sectionInterval = 520f;
+        public float currentSeconds = 9f;
+        public float currentSpeed = 1.2f;
+        public float huntSeconds = 13f;
+        public float swimLowest = 0.9f;
+        public float swimStep = 1.8f;
+        [Tooltip("Height that a bubble throws the runner to.")]
+        public float bounceHeight = 4.4f;
+
+        [Header("Skill")]
+        [Tooltip("A dodge this many seconds before the obstacle counts as a close call.")]
+        public float closeCallTime = 0.3f;
+        public float flowSeconds = 7f;
+
         /// <summary>Gravity that yields exactly <see cref="jumpHeight"/> over <see cref="jumpDuration"/>.</summary>
         public float Gravity => 8f * jumpHeight / (jumpDuration * jumpDuration);
 

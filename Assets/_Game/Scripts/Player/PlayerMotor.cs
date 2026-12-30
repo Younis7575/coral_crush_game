@@ -42,11 +42,23 @@ namespace EndlessRunner
         /// <summary>Raised with -1 or +1.</summary>
         public event Action<int> LaneChanged;
 
+        /// <summary>True inside an ocean current, where up and down change the depth.</summary>
+        public bool Swimming { get; private set; }
+        /// <summary>Depth in a current, 0 (low) to 2 (high).</summary>
+        public int Depth { get; private set; }
+        public int PreviousLane => previousLane;
+        /// <summary>Seconds since the last lane change and since the last jump or slide.</summary>
+        public float SinceLane { get; private set; }
+        public float SinceVertical { get; private set; }
+        /// <summary>Raised with -1 or +1 when the depth changes.</summary>
+        public event Action<int> DepthChanged;
+        public float SwimHeight(int depth) => cfg.swimLowest + depth * cfg.swimStep;
+
         public float LaneX(int lane) => (lane - 1) * cfg.laneWidth;
 
         public void Reset()
         {
-            Lane = previousLane = 1; X = fromX = 0f; Y = 0f; Z = 0f; VelocityY = 0f; Grounded = true; Flying = false; Boots = false;
+            Lane = previousLane = 1; X = fromX = 0f; Y = 0f; Z = 0f; VelocityY = 0f; Grounded = true; Flying = Swimming = false; Depth = 0; SinceLane = SinceVertical = 99f; Boots = false;
             laneTimer = cfg.laneChangeTime; slideTimer = bufferTimer = airTime = 0f; slideOnLand = jumping = false; buffered = PlayerCommand.None;
         }
 
@@ -54,6 +66,7 @@ namespace EndlessRunner
         public void Command(PlayerCommand c)
         {
             if (c == PlayerCommand.Left || c == PlayerCommand.Right) { ChangeLane(c == PlayerCommand.Left ? -1 : 1); return; }
+            if (Swimming && (c == PlayerCommand.Jump || c == PlayerCommand.Slide)) { int d = c == PlayerCommand.Jump ? 1 : -1; if (Depth + d < 0 || Depth + d > 2) return; Depth += d; DepthChanged?.Invoke(d); return; }
             if (Flying || c == PlayerCommand.None || c == PlayerCommand.Hoverboard) return;
             if (!TryVertical(c)) { buffered = c; bufferTimer = cfg.inputBuffer; }
         }
@@ -67,18 +80,23 @@ namespace EndlessRunner
         /// <summary>Starts or stops jetpack flight.</summary>
         public void SetFlying(bool on)
         {
-            Flying = on; VelocityY = 0f; if (on) { EndSlide(); Grounded = false; slideOnLand = false; buffered = PlayerCommand.None; }
+            Swimming = false; Flying = on; VelocityY = 0f; if (on) { EndSlide(); Grounded = false; slideOnLand = false; buffered = PlayerCommand.None; }
         }
+
+        /// <summary>Enters or leaves an ocean current.</summary>
+        public void SetSwimming(bool on) { SetFlying(on); Swimming = on; Depth = 1; }
+        /// <summary>Throws the runner into the air, for example from a bubble.</summary>
+        public void Launch(float height) { if (Flying) return; EndSlide(); slideOnLand = jumping = false; Grounded = false; airTime = 99f; VelocityY = cfg.JumpVelocity(height); }
 
         public void Tick(float dt, float speed)
         {
-            Z += speed * dt;
+            SinceLane += dt; SinceVertical += dt; Z += speed * dt;
             if (ChangingLane)
             {
                 laneTimer = Mathf.Min(cfg.laneChangeTime, laneTimer + dt);
                 X = Mathf.Lerp(fromX, LaneX(Lane), Mathf.SmoothStep(0f, 1f, laneTimer / cfg.laneChangeTime));
             }
-            if (Flying) { Y = Mathf.Lerp(Y, cfg.jetpackHeight, 1f - Mathf.Exp(-4f * dt)); return; }
+            if (Flying) { Y = Mathf.Lerp(Y, Swimming ? SwimHeight(Depth) : cfg.jetpackHeight, 1f - Mathf.Exp((Swimming ? -11f : -4f) * dt)); return; }
 
             if (slideTimer > 0f) { slideTimer -= dt; if (slideTimer <= 0f) { slideTimer = 0f; SlideEnded?.Invoke(); } }
             float floor = ground.GroundHeight(X, Z, Y, cfg.stepHeight);
@@ -112,20 +130,20 @@ namespace EndlessRunner
             {
                 if (!Grounded && (airTime > cfg.coyoteTime || VelocityY > 0f || jumping)) return false;
                 EndSlide(); slideOnLand = false; Grounded = false; jumping = true; airTime = 0f;
-                VelocityY = cfg.JumpVelocity(Boots ? cfg.bootsJumpHeight : cfg.jumpHeight); Jumped?.Invoke(); return true;
+                VelocityY = cfg.JumpVelocity(Boots ? cfg.bootsJumpHeight : cfg.jumpHeight); SinceVertical = 0f; Jumped?.Invoke(); return true;
             }
             if (Grounded) { if (!Sliding) StartSlide(false); else slideTimer = cfg.slideDuration; }
             else { VelocityY = Mathf.Min(VelocityY, -cfg.fastFallSpeed); jumping = false; slideOnLand = true; }
             return true;
         }
 
-        private void StartSlide(bool roll) { slideTimer = cfg.slideDuration; SlideStarted?.Invoke(roll); }
+        private void StartSlide(bool roll) { SinceVertical = 0f; slideTimer = cfg.slideDuration; SlideStarted?.Invoke(roll); }
         private void EndSlide() { if (slideTimer > 0f) { slideTimer = 0f; SlideEnded?.Invoke(); } }
 
         private void ChangeLane(int dir)
         {
             int next = Lane + dir; if (next < 0 || next > 2) return;
-            previousLane = Lane; Lane = next; fromX = X; laneTimer = 0f; LaneChanged?.Invoke(dir);
+            previousLane = Lane; Lane = next; fromX = X; laneTimer = 0f; SinceLane = 0f; LaneChanged?.Invoke(dir);
         }
     }
 }

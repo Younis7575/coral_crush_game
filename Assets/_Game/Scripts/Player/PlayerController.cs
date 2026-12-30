@@ -10,7 +10,7 @@ namespace EndlessRunner
         [SerializeField] private GameObject jetpackModel, bootsModel, bootsModelRight, magnetModel, shieldModel;
         [SerializeField] private float leanAngle = 17f;
         private GameObject characterInstance, boardInstance; private CharacterData shownCharacter; private HoverboardData shownBoard;
-        private float lean, boardTime, shieldPop; private SkinData skin;
+        private float lean, boardTime, shieldPop, swim; private SkinData skin;
 
         public PlayerMotor Motor { get; private set; }
         public CharacterVisual Visual { get; private set; }
@@ -81,7 +81,8 @@ namespace EndlessRunner
             float bob = riding ? 0.24f + Mathf.Sin(boardTime * 5f) * 0.035f : 0f;
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
             // The runner turns the hips toward the new lane and leans into the curve.
-            visualRoot.localRotation = Quaternion.Euler(0f, lean * leanAngle * (OnBoard ? 0.8f : 1.1f), -lean * leanAngle * (OnBoard ? 1.2f : 0.85f));
+            swim = Mathf.Lerp(swim, Motor.Swimming ? Mathf.Clamp((Motor.SwimHeight(Motor.Depth) - Motor.Y) * -16f, -26f, 26f) : 0f, 1f - Mathf.Exp(-10f * dt));
+            visualRoot.localRotation = Quaternion.Euler(swim, lean * leanAngle * (OnBoard ? 0.8f : 1.1f), -lean * leanAngle * (OnBoard ? 1.2f : 0.85f));
         }
 
         private readonly System.Collections.Generic.Dictionary<GameObject, Vector3> gearHome = new System.Collections.Generic.Dictionary<GameObject, Vector3>();

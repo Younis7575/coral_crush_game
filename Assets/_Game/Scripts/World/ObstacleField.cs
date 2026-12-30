@@ -11,6 +11,8 @@ namespace EndlessRunner
         public bool IsRamp;
         /// <summary>Set once the player has been allowed through.</summary>
         public bool Ignored;
+        /// <summary>Set once the player is past the near edge.</summary>
+        public bool Passed;
         public float SurfaceAt(float z) => IsRamp ? Top * Mathf.Clamp01((z - Z) / Length) : Top;
     }
 
@@ -28,7 +30,7 @@ namespace EndlessRunner
         public int Count => volumes.Count;
         /// <summary>Active volumes, for tools and automated play.</summary>
         public IReadOnlyList<ObstacleVolume> Volumes => volumes;
-        public void Add(ObstacleVolume v) { v.Ignored = false; volumes.Add(v); }
+        public void Add(ObstacleVolume v) { v.Ignored = v.Passed = false; volumes.Add(v); }
         public void Remove(ObstacleVolume v) => volumes.Remove(v);
         public void Clear() => volumes.Clear();
 

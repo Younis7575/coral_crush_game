@@ -15,6 +15,9 @@ namespace EndlessRunner
         public string tagline;
         [Tooltip("Player level that opens this world.")]
         public int unlockLevel = 1;
+        public WorldTrait trait;
+        [Tooltip("One sentence that explains the trait.")]
+        public string traitText;
         public Sprite portrait;
         public AudioClip music;
         [Tooltip("Turns the blue of the interface toward this world. 0 keeps it, 0.1 is violet, -0.05 is turquoise.")]

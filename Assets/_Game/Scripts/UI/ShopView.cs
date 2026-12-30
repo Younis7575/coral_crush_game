@@ -38,7 +38,7 @@ namespace EndlessRunner
         private void Build(bool fresh = true)
         {
             UIKit.Clear(content); entries.Clear(); var c = Game.Catalog;
-            if (tab == Heroes) foreach (var x in c.characters) Add(x, "ic_user", x.accent, x.tagline);
+            if (tab == Heroes) foreach (var x in c.characters) Add(x, "ic_user", x.accent, x.perkText);
             if (tab == Boards) foreach (var x in c.boards) Add(x, "ic_board", x.trail, x.tagline);
             if (tab == Style) { foreach (var x in c.skins) Add(x, "ic_shirt", x.accent, x.tagline); foreach (var x in c.trails) Add(x, "ic_trail", x.colorA, x.tagline); }
             if (tab == Pals) foreach (var x in c.companions) Add(x, "ic_star", x.accent, x.tagline);

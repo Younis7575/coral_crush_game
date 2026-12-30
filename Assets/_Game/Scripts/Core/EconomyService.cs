@@ -55,6 +55,21 @@ namespace EndlessRunner
             int level = LevelOf(u), cost = u.CostFrom(level); var r = cost < 0 ? PurchaseResult.MaxLevel : store.Write(() => { store.Move(Currency.Coins, -cost, "upgrade", u.id); store.RaiseUpgrade(u.id, level); }); Purchased?.Invoke(null, r); return r;
         }
 
+        // ---------- reef ----------
+        /// <summary>Number of finished restoration steps.</summary>
+        public int ReefStage => Math.Min(store.Quantity(ItemId.ReefStage), catalog.economy.reef.Length);
+        public bool CanRestore => ReefStage < catalog.economy.reef.Length && store.Quantity(ItemId.Pearl) >= catalog.economy.reef[ReefStage].pearls;
+        /// <summary>Spends pearls on the next step and pays its reward, all in one transaction.</summary>
+        public PurchaseResult Restore()
+        {
+            int n = ReefStage; if (n >= catalog.economy.reef.Length) return PurchaseResult.MaxLevel; if (!CanRestore) return PurchaseResult.NotAvailable; var s = catalog.economy.reef[n];
+            return store.Write(() =>
+            {
+                if (store.Database.Sql.Execute("UPDATE Inventory SET quantity=quantity-? WHERE item_id=? AND quantity>=?", s.pearls, ItemId.Pearl, s.pearls) != 1) PlayerStore.Decline(PurchaseResult.NotAvailable);
+                store.Move(Currency.Coins, s.coins, "reef", s.title, "reef:" + n + ":coins"); store.Move(Currency.Gems, s.gems, "reef", s.title, "reef:" + n + ":gems"); store.AddItem(ItemId.ReefStage, 1);
+            });
+        }
+
         // ---------- worlds ----------
         public bool IsUnlocked(ThemeConfig w) => store.Level >= w.unlockLevel;
         public PurchaseResult SelectWorld(ThemeConfig w) => IsUnlocked(w) ? store.Equip(Slots.World, w.id) : PurchaseResult.Locked;

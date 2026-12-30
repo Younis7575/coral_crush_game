@@ -32,10 +32,14 @@ namespace EndlessRunner
             float d = distance - Distance; if (d > 0f) { score += d * 5.0 * Multiplier; Distance = distance; }
             if (comboTimer > 0f && (comboTimer -= dt) <= 0f) Combo = 0;
         }
+        /// <summary>Rewards skill: near misses, rings and escapes.</summary>
+        public int AddBonus(int points) { int p = points * Multiplier; score += p; return p; }
+        /// <summary>Raises the bonus for coins in a row.</summary>
+        public int ComboFactor { get; set; } = 1;
         public void AddCoin()
         {
             Coins++; Combo++; comboTimer = 1.2f; score += 2 * Multiplier; CoinsChanged?.Invoke(Coins);
-            if (Combo % 10 == 0) { score += rules.comboBonus * (Math.Min(Combo, rules.comboCap) / 10) * Multiplier; ComboReached?.Invoke(Combo); }
+            if (Combo % 10 == 0) { score += rules.comboBonus * (Math.Min(Combo, rules.comboCap) / 10) * Multiplier * ComboFactor; ComboReached?.Invoke(Combo); }
         }
         public void AddGem() { Gems++; score += 100 * Multiplier; GemsChanged?.Invoke(Gems); }
     }

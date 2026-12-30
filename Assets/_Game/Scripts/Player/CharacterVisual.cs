@@ -13,7 +13,7 @@ namespace EndlessRunner
         private static readonly float[] Stride = { 31f / 60f, 29f / 60f, 27f / 60f, 25f / 60f, 23f / 60f, 22f / 60f, 22f / 60f };
         public static readonly int SpeedParameter = Animator.StringToHash("Speed"), RateParameter = Animator.StringToHash("Rate");
         private static readonly int Idle = Hash("Idle"), Look = Hash("IdleLook"), Hello = Hash("Wave"), Run = Hash("Run"), Jump = Hash("Jump"), JumpR = Hash("JumpR"), Fall = Hash("Fall"), Land = Hash("Land"), Slide = Hash("Slide"), Roll = Hash("Roll"),
-            StumbleState = Hash("Stumble"), CrashState = Hash("Crash"), VictoryState = Hash("Victory"), Board = Hash("Hoverboard"), Jet = Hash("Jetpack");
+            StumbleState = Hash("Stumble"), CrashState = Hash("Crash"), VictoryState = Hash("Victory"), Board = Hash("Hoverboard"), Jet = Hash("Jetpack"), Swim = Hash("Swim");
         private const float RisePhase = 0.76f, HighestRate = 1.25f;
         [SerializeField] private Animator animator;
         private int current; private float hold, speed = 11f, lastPhase, idleTimer; private bool lookNext;
@@ -41,7 +41,7 @@ namespace EndlessRunner
             Gait(metresPerSecond, out speed, out float rate); animator.SetFloat(SpeedParameter, speed); animator.SetFloat(RateParameter, rate);
             if (Striding) { float p = Phase; if (p < lastPhase - 0.5f || lastPhase < 0.5f && p >= 0.5f) FootDown?.Invoke(); lastPhase = p; }
             hold -= dt;
-            if (m.Flying) { Play(Jet, 0.2f, 0f); return; }
+            if (m.Flying) { Play(m.Swimming ? Swim : Jet, 0.2f, 0f); return; }
             if (hold > 0f) return;
             if (!m.Grounded && !onBoard) Play(Fall, 0.15f, 0f);
             else if (!m.Sliding)

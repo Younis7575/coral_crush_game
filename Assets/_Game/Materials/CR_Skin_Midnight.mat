@@ -36,6 +36,7 @@ Material:
     - _Gloss: 0.12
     - _GlowDay: 0.7
     - _GlowNight: 1.3
+    - _Grain: 1
     - _Rim: 0.55
     m_Colors:
     - _Motion: {r: 0, g: 0, b: 0, a: 0}

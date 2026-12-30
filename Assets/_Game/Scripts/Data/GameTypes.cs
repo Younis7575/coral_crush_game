@@ -13,7 +13,7 @@ namespace EndlessRunner
     public enum CellType { Empty, JumpBarrier, SlideBarrier, Block, Vehicle, MovingVehicle, RampVehicle }
 
     /// <summary>Statistic that a mission or achievement counts. CleanDistance and Combo keep the best value; the others add up.</summary>
-    public enum StatType { Coins, Jumps, Slides, Distance, PowerUps, BoardsUsed, Runs, LaneSwitches, Gems, CleanDistance, Combo }
+    public enum StatType { Coins, Jumps, Slides, Distance, PowerUps, BoardsUsed, Runs, LaneSwitches, Gems, CleanDistance, Combo, CloseCalls, Rings, Pearls, Escapes, Flows }
 
     /// <summary>How often a goal starts again.</summary>
     public enum GoalPeriod { Daily, Weekly, Lifetime }
@@ -22,13 +22,22 @@ namespace EndlessRunner
     public enum PlayerCommand { None, Left, Right, Jump, Slide, Hoverboard }
 
     /// <summary>Every sound the game can request.</summary>
-    public enum SoundId { Footstep, Jump, Land, Slide, Coin, Combo, PowerUp, BoardOn, BoardBreak, Stumble, Crash, Click, Purchase, Denied, Reward, LaneChange, Gem, Shield, ShieldBreak, Boost, LevelUp }
+    public enum SoundId { Footstep, Jump, Land, Slide, Coin, Combo, PowerUp, BoardOn, BoardBreak, Stumble, Crash, Click, Purchase, Denied, Reward, LaneChange, Gem, Shield, ShieldBreak, Boost, LevelUp, Current, Ring, Bounce, Crystal, Resonance, Lantern, Pearl, CloseCall, Flow, Warning, SharkBite, Escape, Pillar }
+
+    /// <summary>Things on the track that are touched and are neither coins nor power-ups.</summary>
+    public enum SpecialKind { Ring, Bounce, Crystal, Lantern, Pearl }
+    /// <summary>Stretches of track with their own rules.</summary>
+    public enum SectionKind { None, Current, Hunt }
+    /// <summary>What makes a world play differently.</summary>
+    public enum WorldTrait { None, Bubbles, Falling, Crystals, Darkness }
+    /// <summary>The small talent of each character.</summary>
+    public enum Perk { None, Flow, Treasure, NightEyes, Daring, Steady, Armoured, Lustre, Charger, Rider, Rhythm, Engineer, Tide }
 
     /// <summary>User selectable rendering tiers.</summary>
     public enum QualityTier { Low, Medium, High }
 
     /// <summary>Stable ids of consumables.</summary>
-    public static class ItemId { public const string Revive = "revive", BoardCharge = "board_charge", HeadStart = "head_start"; }
+    public static class ItemId { public const string Revive = "revive", BoardCharge = "board_charge", HeadStart = "head_start", Pearl = "pearl", ReefStage = "reef_stage"; }
 
     /// <summary>Stable ids of permanent upgrades.</summary>
     public static class UpgradeId

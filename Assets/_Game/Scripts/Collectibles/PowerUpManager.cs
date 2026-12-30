@@ -20,12 +20,14 @@ namespace EndlessRunner
         /// <summary>Raised with true when the board starts, false when it runs out or breaks.</summary>
         public event Action<bool> BoardChanged;
 
+        /// <summary>Talent of the current runner.</summary>
+        public Perk Perk { get; set; }
         public bool IsActive(PowerUpType t) => left[(int)t] > 0f;
         public float TimeLeft(PowerUpType t) => left[(int)t];
         /// <summary>Remaining share, 1 to 0, for HUD rings.</summary>
         public float Fraction(PowerUpType t) => total[(int)t] > 0f ? left[(int)t] / total[(int)t] : 0f;
         public bool BoardActive => board > 0f;
-        public float BoardFraction => board / catalog.gameplay.boardDuration;
+        public float BoardFraction => board / BoardSeconds;
         public bool Invulnerable => invulnerable > 0f || IsActive(PowerUpType.Boost);
         /// <summary>True when the next crash will be absorbed.</summary>
         public bool Protected => BoardActive || IsActive(PowerUpType.Shield);
@@ -34,7 +36,10 @@ namespace EndlessRunner
         public float SpeedFactor => IsActive(PowerUpType.Boost) ? BoostSpeed : IsActive(PowerUpType.Jetpack) ? JetpackSpeed : 1f;
         public float MagnetRange => economy.Value(UpgradeId.MagnetRange, 14f);
 
-        public float DurationOf(PowerUpType t) => economy.Value(UpgradeId.For(t), 8f);
+        public float DurationOf(PowerUpType t) => economy.Value(UpgradeId.For(t), 8f) * (Perk == Perk.Charger ? 1.15f : Perk == Perk.Engineer && t == PowerUpType.Jetpack ? 1.35f : 1f);
+        private float BoardSeconds => catalog.gameplay.boardDuration * (Perk == Perk.Rider ? 1.25f : 1f);
+        /// <summary>Ends a power-up early.</summary>
+        public void Cancel(PowerUpType t) { if (left[(int)t] <= 0f) return; left[(int)t] = 0f; Expired?.Invoke(t); }
 
         /// <summary>Starts or restarts a power-up. A shorter duration never cuts a longer one that is running.</summary>
         public void Activate(PowerUpType t, float seconds = 0f) { int i = (int)t; float d = Math.Max(left[i], seconds > 0f ? seconds : DurationOf(t)); left[i] = total[i] = d; Activated?.Invoke(t); }
@@ -43,7 +48,7 @@ namespace EndlessRunner
         public bool TryBoard()
         {
             if (BoardActive || IsActive(PowerUpType.Jetpack) || !store.Consume(ItemId.BoardCharge)) return false;
-            board = catalog.gameplay.boardDuration; BoardChanged?.Invoke(true); return true;
+            board = BoardSeconds; BoardChanged?.Invoke(true); return true;
         }
 
         /// <summary>Uses up the protection that absorbed a crash: the board first, then the shield.</summary>

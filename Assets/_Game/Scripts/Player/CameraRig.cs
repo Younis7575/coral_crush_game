@@ -25,7 +25,9 @@ namespace EndlessRunner
 
         /// <summary>Raises the character on screen while a bottom sheet is open.</summary>
         public bool SheetOpen { get; set; }
-        private float sheet;
+        private float sheet, wide;
+        /// <summary>Moves back to show what comes from behind.</summary>
+        public bool Wide { get; set; }
 
         public void TickMenu(Vector3 focus, float dt)
         {
@@ -38,14 +40,15 @@ namespace EndlessRunner
         {
             float k = 1f - Mathf.Exp(-damping * dt);
             x = Mathf.Lerp(x, m.X * 0.78f, k); y = Mathf.Lerp(y, m.Y * (m.Flying ? 0.92f : 0.62f), k * 0.6f);
-            var focus = new Vector3(x, y, m.Z);
-            var p = focus + (crashed ? new Vector3(1.6f, 2.0f, -4.2f) : offset);
+            wide = Mathf.MoveTowards(wide, Wide && !crashed ? 1f : 0f, dt * 1.2f); var focus = new Vector3(x, y, m.Z);
+            var p = focus + (crashed ? new Vector3(1.6f, 2.0f, -4.2f) : offset + new Vector3(0f, 1.6f, -3.2f) * wide);
             var look = focus + (crashed ? new Vector3(0f, 0.6f, 0.4f) : lookOffset);
             Apply(p, Quaternion.LookRotation(look - p), Mathf.Lerp(baseFov, maxFov, ReducedMotion ? 0f : speed01), dt);
         }
 
         private void Apply(Vector3 p, Quaternion r, float fov, float dt)
         {
+            if ((fromPos - p).sqrMagnitude > 1600f) blend = 1f; // after a long run a flight back would only show empty water
             if (blend < 1f)
             {
                 blend = Mathf.Min(1f, blend + dt / 0.8f); float t = Mathf.SmoothStep(0f, 1f, blend);

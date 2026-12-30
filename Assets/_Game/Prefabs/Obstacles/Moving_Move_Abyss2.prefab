@@ -117,7 +117,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 775a30e19c69c49348de7e4a2a6c5a2b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 963cc0300f7a34456ae829d526c309f1, type: 2}
+      objectReference: {fileID: 2100000, guid: 43efe01ef7b784f6fb968a12ba190c92, type: 2}
     - target: {fileID: 919132149155446097, guid: 775a30e19c69c49348de7e4a2a6c5a2b, type: 3}
       propertyPath: m_Name
       value: Move_Abyss2

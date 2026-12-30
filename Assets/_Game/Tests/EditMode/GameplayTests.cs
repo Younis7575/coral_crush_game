@@ -87,5 +87,31 @@ namespace EndlessRunner.Tests
             var c = new CollisionHandler(field, motor, cfg); int crashes = 0; c.Crashed += () => crashes++; field.Add(new ObstacleVolume { Z = 5f, Length = 9f, HalfWidth = 1f, Top = 2.6f });
             while (motor.Z < 9f) { motor.Tick(1f / 60f, 10f); c.Tick(true, false); } while (motor.Z < 20f) { motor.Tick(1f / 60f, 10f); c.Tick(false, false); } Assert.AreEqual(0, crashes);
         }
+
+        [Test] public void LessonsComeInOrderAndCanBeSolved()
+        {
+            var g = new PatternGenerator(cfg, 5); g.Teach(); int mask = 2; float end = 0; var kinds = new System.Collections.Generic.List<CellType>(); while (g.LessonsLeft > 0) { var r = g.Next(cfg.startSpeed, 0f); mask = PatternGenerator.Reachable(mask, (r.Z - end) / cfg.startSpeed, r, cfg); Assert.AreNotEqual(0, mask); Assert.Greater((r.Z - end) / cfg.startSpeed, 2f, "Beginners need time"); end = r.Z + r.Length; kinds.Add(r[1]); }
+            CollectionAssert.AreEqual(new[] { CellType.Block, CellType.Empty, CellType.JumpBarrier, CellType.SlideBarrier, CellType.JumpBarrier }, kinds);
+        }
+        [Test] public void SkippedTrackStaysFree() { var g = new PatternGenerator(cfg, 3); for (int i = 0; i < 20; i++) g.Next(20f, 1f); float z = g.NextZ + 300f; g.SkipTo(z); Assert.GreaterOrEqual(g.Next(20f, 1f).Z, z); }
+        [Test] public void SwimmingChangesDepthInsteadOfJumping()
+        {
+            motor.SetSwimming(true); Run(1f); Assert.AreEqual(motor.SwimHeight(1), motor.Y, 0.05f); motor.Command(PlayerCommand.Jump); motor.Command(PlayerCommand.Jump); motor.Command(PlayerCommand.Jump); Assert.AreEqual(2, motor.Depth); Run(1f); Assert.AreEqual(motor.SwimHeight(2), motor.Y, 0.05f);
+            for (int i = 0; i < 4; i++) motor.Command(PlayerCommand.Slide); Assert.AreEqual(0, motor.Depth); motor.Command(PlayerCommand.Left); Assert.AreEqual(0, motor.Lane); motor.SetSwimming(false); Run(1.5f); Assert.IsTrue(motor.Grounded); Assert.AreEqual(0f, motor.Y, 1e-3f);
+        }
+        [Test] public void BubblesThrowTheRunnerOverABarrier() { motor.Launch(cfg.bounceHeight); float peak = 0; for (int i = 0; i < 120; i++) { motor.Tick(1f / 60f, 10f); peak = Mathf.Max(peak, motor.Y); } Assert.AreEqual(cfg.bounceHeight, peak, 0.25f); Assert.IsTrue(motor.Grounded); }
+        [Test] public void TheSharkAlwaysLeavesASafeLaneAndEnoughTime()
+        {
+            var rng = new System.Random(1); for (int i = 0; i < 3000; i++) { int lane = i % 3, m = SharkHunt.Pick(rng, lane, i % 11 / 10f); Assert.AreNotEqual(7, m); Assert.AreNotEqual(0, m & 1 << lane, "The runner's own lane is the target"); } Assert.GreaterOrEqual(SharkHunt.WarnTime(1f), 2f * cfg.laneChangeTime + 0.35f);
+        }
+        [Test] public void OnlyLateDodgesAreCloseCalls()
+        {
+            int At(float wait) { motor.Reset(); field.Clear(); var v = Low(); v.Z = 6f; field.Add(v); int n = 0; bool sent = false; for (int i = 0; i < 90; i++) { if (!sent && i / 60f >= wait) { motor.Command(PlayerCommand.Jump); sent = true; } motor.Tick(1f / 60f, 12f); n += CloseCalls.Check(field, motor, cfg.closeCallTime); } return n; }
+            Assert.AreEqual(1, At(0.35f), "0.15 s before the barrier"); Assert.AreEqual(0, At(0.1f), "0.4 s before the barrier"); motor.Reset(); field.Clear(); field.Add(new ObstacleVolume { X = 0f, Z = 6f, HalfWidth = 0.95f, Length = 1.4f, Top = 2.5f }); int side = 0; for (int i = 0; i < 90; i++) { if (i == 15) motor.Command(PlayerCommand.Left); motor.Tick(1f / 60f, 12f); side += CloseCalls.Check(field, motor, cfg.closeCallTime); } Assert.AreEqual(1, side);
+        }
+        [Test] public void FlowFillsRushesAndEmpties()
+        {
+            var f = new FlowMeter(5f); int on = 0, off = 0; f.Changed += b => { if (b) on++; else off++; }; f.Gain = 1.3f; f.Add(0.5f); Assert.AreEqual(0.65f, f.Value, 1e-4f); f.Tick(1f); Assert.Less(f.Value, 0.65f); f.Add(1f); Assert.IsTrue(f.Active); f.Add(1f); Assert.AreEqual(1, on); f.Tick(4.9f); Assert.IsTrue(f.Active); f.Tick(0.2f); Assert.IsFalse(f.Active); Assert.AreEqual(1, off); Assert.AreEqual(0f, f.Value);
+        }
     }
 }

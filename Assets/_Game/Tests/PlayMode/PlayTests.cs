@@ -23,7 +23,17 @@ namespace EndlessRunner.Tests
         }
         public void Step(float dt)
         {
-            var m = g.Player.Motor; if (m.Flying) return; cool -= dt; float s = g.Speed.Speed, z = m.Z; var cur = Ahead(m.Lane, z, z + s * 1.15f); bool roof = m.Y > 1.5f;
+            var m = g.Player.Motor; cool -= dt;
+            if (g.Section == SectionKind.Current)
+            {
+                if (cool > 0f || !g.Track.NextRing(m.Z, out var ring)) return; int lane = Mathf.RoundToInt(ring.x / g.Catalog.gameplay.laneWidth) + 1, depth = 0; for (int d = 1; d < 3; d++) if (Mathf.Abs(m.SwimHeight(d) + 0.8f - ring.y) < Mathf.Abs(m.SwimHeight(depth) + 0.8f - ring.y)) depth = d;
+                if (lane != m.Lane) { input.Send(lane < m.Lane ? PlayerCommand.Left : PlayerCommand.Right); cool = 0.06f; } else if (depth != m.Depth) { input.Send(depth > m.Depth ? PlayerCommand.Jump : PlayerCommand.Slide); cool = 0.06f; } return;
+            }
+            if (g.Section == SectionKind.Hunt)
+            {
+                int danger = g.Hunt.Danger; if ((danger & 1 << m.Lane) == 0 || cool > 0f || m.ChangingLane) return; int safe = -1; for (int l = 0; l < 3; l++) if ((danger & 1 << l) == 0 && (safe < 0 || Mathf.Abs(l - m.Lane) < Mathf.Abs(safe - m.Lane))) safe = l; input.Send(safe < m.Lane ? PlayerCommand.Left : PlayerCommand.Right); cool = 0.12f; return;
+            }
+            if (m.Flying) return; float s = g.Speed.Speed, z = m.Z; var cur = Ahead(m.Lane, z, z + s * 1.15f); bool roof = m.Y > 1.5f;
             if (cur != null && !Passable(cur) && !(roof && cur.Top <= m.Y + 0.3f) && cool <= 0f && !m.ChangingLane && m.Grounded)
             {
                 int best = -1; float score = -1f;
@@ -40,10 +50,10 @@ namespace EndlessRunner.Tests
         private GameManager g; private InputReader input; private string save; private static string Shots => Environment.GetEnvironmentVariable("CR_SHOTS");
         [UnitySetUp] public IEnumerator Load()
         {
-            save = Path.Combine(Path.GetTempPath(), "crp_" + Guid.NewGuid().ToString("N") + ".db"); GameManager.SavePathOverride = save; GameManager.SeedOverride = 11; SceneManager.LoadScene("CoralRush"); yield return null; yield return null;
+            save = Path.Combine(Path.GetTempPath(), "crp_" + Guid.NewGuid().ToString("N") + ".db"); GameManager.SavePathOverride = save; GameManager.SeedOverride = 11; GameManager.SkipTutorial = true; SceneManager.LoadScene("CoralRush"); yield return null; yield return null;
             g = UnityEngine.Object.FindFirstObjectByType<GameManager>(); input = UnityEngine.Object.FindFirstObjectByType<InputReader>(); Assert.AreEqual(GameState.Menu, g.State);
         }
-        [TearDown] public void Clean() { Time.timeScale = 1f; Time.captureDeltaTime = 0f; GameManager.SavePathOverride = null; GameManager.SeedOverride = null; foreach (var s in new[] { "", ".bak", "-wal", "-shm" }) if (File.Exists(save + s)) File.Delete(save + s); }
+        [TearDown] public void Clean() { Time.timeScale = 1f; Time.captureDeltaTime = 0f; GameManager.SavePathOverride = null; GameManager.SeedOverride = null; GameManager.SkipTutorial = false; foreach (var s in new[] { "", ".bak", "-wal", "-shm" }) if (File.Exists(save + s)) File.Delete(save + s); }
         private static UIButton Button(string n) => UnityEngine.Object.FindObjectsByType<UIButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).First(b => b.name == n);
         private IEnumerator Until(Func<bool> f, float max) { float t = 0; while (!f() && t < max) { t += Time.deltaTime; yield return null; } Assert.IsTrue(f(), "Timed out in state " + g.State); }
 
@@ -73,10 +83,10 @@ namespace EndlessRunner.Tests
         {
             float best = 0; for (int seed = 1; seed <= 6; seed++)
             {
-                GameManager.SeedOverride = seed; g.StartRun(); yield return null; var bot = new Autopilot(g, input); var pool = UnityEngine.Object.FindFirstObjectByType<ObjectPool>(); int made = pool.CreatedCount; Time.captureDeltaTime = 1f / 60f; Application.targetFrameRate = -1; string where = "";
+                GameManager.SeedOverride = seed; g.StartRun(); yield return null; var bot = new Autopilot(g, input); var pool = UnityEngine.Object.FindFirstObjectByType<ObjectPool>(); int made = pool.CreatedCount, rings = 0, perfect = 0, escaped = 0, close = 0, pearls = 0; void Count(string t, bool big) { if (t == "PERFECT CURRENT!") perfect++; else if (t.EndsWith("ESCAPE!") || t == "YOU ESCAPED!") escaped++; else if (t.StartsWith("CLOSE")) close++; } g.Moment += Count; Time.captureDeltaTime = 1f / 60f; Application.targetFrameRate = -1; string where = "";
                 while (g.State == GameState.Running && g.Score.Distance < 2200f) { bot.Step(Time.deltaTime); yield return null; }
                 if (g.State != GameState.Running) { var m = g.Player.Motor; var v = g.Track.Field.Volumes.Where(o => o.Z < m.Z + 3 && o.Z + o.Length > m.Z - 3).Select(o => $"x{o.X:0.0} z{o.Z - m.Z:0.0} len{o.Length:0.0} {o.Bottom:0.0}-{o.Top:0.0}"); where = $" lane {m.Lane} y{m.Y:0.0} grounded {m.Grounded} slide {m.Sliding}: " + string.Join(" | ", v); }
-                Debug.Log($"BOT seed {seed}: {g.Score.Distance:0} m, {g.Score.Coins} coins, score {g.Score.Score}, new instances {pool.CreatedCount - made}{where}"); best = Mathf.Max(best, g.Score.Distance); while (g.State == GameState.Crashed) yield return null;
+                g.Moment -= Count; pearls = g.Pearls; Debug.Log($"BOT seed {seed}: perfect currents {perfect}, escapes {escaped}, close calls {close}, pearls {pearls}, {g.Score.Distance:0} m, {g.Score.Coins} coins, score {g.Score.Score}, new instances {pool.CreatedCount - made}{where}"); best = Mathf.Max(best, g.Score.Distance); while (g.State == GameState.Crashed) yield return null;
             }
             Assert.GreaterOrEqual(best, 2200f);
         }
@@ -109,7 +119,7 @@ namespace EndlessRunner.Tests
         /// <summary>Opens every page through its own button and buys through the dialog.</summary>
         [UnityTest] public IEnumerator EveryMenuButtonOpensItsPage()
         {
-            foreach (var (b, page) in new[] { ("Shop", "Shop"), ("Heroes", "Shop"), ("Boards", "Shop"), ("Worlds", "Worlds"), ("Bag", "Bag"), ("Missions", "Missions"), ("WorldChip", "Worlds"), ("Upgrades", "Shop"), ("Bundles", "Shop"), ("Pals", "Shop"), ("PickOfTheDay", "Shop") }) { Button(b).Click(); yield return null; Assert.IsTrue(Panel(page).Shown, b); Button("Back").Click(); yield return new WaitForSecondsRealtime(0.45f); Assert.IsFalse(Panel(page).Shown); }
+            foreach (var (b, page) in new[] { ("Shop", "Shop"), ("Heroes", "Shop"), ("Boards", "Shop"), ("Worlds", "Worlds"), ("Bag", "Bag"), ("Missions", "Missions"), ("WorldChip", "Worlds"), ("ReefChip", "Reef"), ("Upgrades", "Shop"), ("Bundles", "Shop"), ("Pals", "Shop"), ("PickOfTheDay", "Shop") }) { Button(b).Click(); yield return null; Assert.IsTrue(Panel(page).Shown, b); Button("Back").Click(); yield return new WaitForSecondsRealtime(0.45f); Assert.IsFalse(Panel(page).Shown); }
             foreach (var b in new[] { "Daily", "Settings" }) { Button(b).Click(); yield return null; Assert.IsTrue(Panel(b).Shown, b); Button("Close").Click(); yield return new WaitForSecondsRealtime(0.45f); }
             int c = g.Store.Coins; Button("Daily").Click(); yield return null; Button("Claim").Click(); yield return null; Assert.Greater(g.Store.Coins, c); Assert.IsFalse(g.Economy.DailyReady); Button("Close").Click(); yield return new WaitForSecondsRealtime(0.45f);
             Button("Heroes").Click(); yield return null; Button("Card_neon").Click(); Button("Action").Click(); yield return null; Assert.IsTrue(Panel("Dialog").Shown); Button("Confirm").Click(); yield return null; Assert.IsFalse(g.Store.Owns("neon"), "Too expensive"); yield return new WaitForSecondsRealtime(0.45f); Rich(); Button("Action").Click(); yield return null; Button("Confirm").Click(); yield return null; Assert.IsTrue(g.Store.Owns("neon")); Button("Action").Click(); yield return null; Assert.AreEqual("neon", g.Store.Equipped(Slots.Character));
@@ -129,6 +139,71 @@ namespace EndlessRunner.Tests
         private static bool Shown(string n) => UnityEngine.Object.FindObjectsByType<UIPanel>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Any(p => p.name == n && p.Shown);
         private static UIPanel Panel(string n) => UnityEngine.Object.FindObjectsByType<UIPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(p => p.name == n);
 
+        private static IEnumerator Fast(int frames) { Time.captureDeltaTime = 1f / 60f; Application.targetFrameRate = -1; for (int i = 0; i < frames; i++) yield return null; }
+
+        /// <summary>All rings can be reached with normal swipes, and doing so pays the bonus.</summary>
+        [UnityTest, Timeout(120000)] public IEnumerator AnOceanCurrentCanBeSwumPerfectly()
+        {
+            yield return Fast(1); for (int seed = 1; seed <= 4; seed++)
+            {
+                GameManager.SeedOverride = seed; g.StartRun(); var bot = new Autopilot(g, input); string end = null; void Hear(string t, bool big) { if (t == "PERFECT CURRENT!") end = t; } g.Moment += Hear; bool swam = false; while (g.Section == SectionKind.None) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; }
+                Assert.AreEqual(SectionKind.Current, g.Section); while (g.Section == SectionKind.Current) { swam |= g.Player.Motor.Swimming; bot.Step(Time.deltaTime); yield return null; } g.Moment -= Hear; Assert.IsTrue(swam); Assert.AreEqual("PERFECT CURRENT!", end, "seed " + seed); Assert.IsFalse(g.Player.Motor.Flying); Assert.AreEqual(GameState.Running, g.State);
+            }
+        }
+        /// <summary>The marked lanes can always be left in time; staying in them costs the run.</summary>
+        [UnityTest, Timeout(120000)] public IEnumerator TheSharkHuntIsFairButDangerous()
+        {
+            yield return Fast(1); foreach (bool careful in new[] { true, false })
+            {
+                g.StartRun(); var bot = new Autopilot(g, input); while (g.Section != SectionKind.Hunt) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; } for (int i = 0; i < 40; i++) yield return null;
+                while (g.Section == SectionKind.Hunt && g.State == GameState.Running) { if (careful) bot.Step(Time.deltaTime); Assert.AreNotEqual(7, g.Hunt.Danger); yield return null; }
+                if (careful) { Assert.AreEqual(GameState.Running, g.State); Assert.AreEqual(0, g.Hunt.Bites); Assert.Greater(g.Pearls, 0); } else { Assert.AreNotEqual(GameState.Running, g.State, "Standing still must be punished"); Assert.GreaterOrEqual(g.Hunt.Bites, 2); while (g.State == GameState.Crashed) yield return null; }
+            }
+        }
+        /// <summary>A new player who only follows the hints finishes the lessons; one who does nothing is not punished.</summary>
+        [UnityTest, Timeout(120000)] public IEnumerator TheTutorialTeachesEveryMoveOnce()
+        {
+            yield return Fast(1); GameManager.SkipTutorial = false; var seen = new System.Collections.Generic.HashSet<PlayerCommand>();
+            foreach (bool follow in new[] { false, true })
+            {
+                g.Store.Set("tutorial", 2); g.StartRun(); Assert.IsTrue(g.Tutoring); float cool = 0, t = 0; while (g.Tutoring && t < 90f) { t += Time.deltaTime; cool -= Time.deltaTime; if (follow && g.Hint != PlayerCommand.None) { seen.Add(g.Hint); if (cool <= 0f && (g.Section == SectionKind.Current || g.Track.Field.Volumes.Any(v => v.Z > g.Player.Motor.Z && v.Z - g.Player.Motor.Z < g.Speed.Speed * 0.33f && Mathf.Abs(v.X - g.Player.Motor.X) < 1.2f))) { input.Send(g.Hint); cool = 0.3f; } } Assert.AreEqual(GameState.Running, g.State); yield return null; }
+                Assert.IsFalse(g.Tutoring, "Lessons must end"); Assert.AreEqual(1, g.Store.GetInt("tutorial", 0)); Debug.Log("BOT tutorial took " + t.ToString("0") + " s");
+            }
+            Assert.AreEqual(4, seen.Count, "Left or right, up and down must all be shown: " + string.Join(",", seen)); g.StartRun(); Assert.IsFalse(g.Tutoring);
+        }
+        /// <summary>Each world shows its own mechanic within the first kilometre.</summary>
+        [UnityTest, Timeout(120000)] public IEnumerator EveryWorldPlaysDifferently()
+        {
+            yield return Fast(1); g.Store.Write(() => g.Store.Database.Sql.Execute("UPDATE PlayerProfile SET level=50")); var cfg = g.Catalog.gameplay; float old = cfg.themeLength; cfg.themeLength = 99999; int pillars = 0; var hit = new System.Collections.Generic.Dictionary<SpecialKind, int>(); g.Track.PillarFell += _ => pillars++; g.Track.SpecialTouched += (k, _) => hit[k] = hit.TryGetValue(k, out int n) ? n + 1 : 1;
+            try
+            {
+                foreach (var (w, kind) in new[] { ("reef", SpecialKind.Bounce), ("city", SpecialKind.Ring), ("cave", SpecialKind.Crystal), ("abyss", SpecialKind.Lantern) })
+                {
+                    g.Store.Equip(Slots.World, w); hit.Clear(); pillars = 0; bool song = false; void Hear(string t, bool b) => song |= t == "CRYSTAL SONG!"; g.Moment += Hear; g.StartRun(); var bot = new Autopilot(g, input); while (g.State == GameState.Running && g.Score.Distance < 900f) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; } g.Moment -= Hear; hit.TryGetValue(kind, out int found);
+                    Debug.Log($"BOT world {w}: {string.Join(", ", hit.Select(x => x.Key + " " + x.Value))}, pillars {pillars}, song {song}"); Assert.Greater(found, 0, w); if (w == "city") Assert.Greater(pillars, 2); else Assert.AreEqual(0, pillars, w); if (w == "cave") Assert.IsTrue(song);
+                }
+            }
+            finally { cfg.themeLength = old; }
+        }
+        /// <summary>Pictures of the big moments when CR_SHOTS names a folder.</summary>
+        [UnityTest, Timeout(200000)] public IEnumerator CaptureMoments()
+        {
+            if (string.IsNullOrEmpty(Shots)) Assert.Ignore("CR_SHOTS not set"); Directory.CreateDirectory(Shots); QualitySettings.SetQualityLevel(2); var cam = Camera.main; var canvas = GameObject.Find("UI").GetComponent<Canvas>(); var rt = new RenderTexture(1080, 2400, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = rt; canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 0.4f; yield return Fast(60);
+            IEnumerator Shot(string n) { yield return null; Canvas.ForceUpdateCanvases(); cam.Render(); var t = new Texture2D(1080, 2400, TextureFormat.RGB24, false); var old = RenderTexture.active; RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1080, 2400), 0, 0); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(Shots, n + ".png"), t.EncodeToPNG()); UnityEngine.Object.Destroy(t); }
+            GameManager.SkipTutorial = false; g.Store.Set("tutorial", 2); g.StartRun(); while (g.Hint == PlayerCommand.None) yield return null; for (int i = 0; i < 14; i++) yield return null; yield return Shot("50_tutorial"); GameManager.SkipTutorial = true; g.Store.Write(() => g.Store.Database.Sql.Execute("UPDATE PlayerProfile SET level=50"));
+            foreach (var w in new[] { "reef", "city", "cave", "abyss" })
+            {
+                g.Store.Equip(Slots.World, w); g.ToMenu(); yield return Fast(20); int bounce = 0, crystal = 0, lantern = 0, fell = 0; void Touch(SpecialKind k, Vector3 _) { if (k == SpecialKind.Bounce) bounce++; if (k == SpecialKind.Crystal) crystal++; if (k == SpecialKind.Lantern) lantern++; } void Fell(Vector3 p) { if (p.z - g.Player.Motor.Z < 40) fell++; } g.Track.SpecialTouched += Touch; g.Track.PillarFell += Fell; g.StartRun(); var bot = new Autopilot(g, input); bool trait = false; int cur = 0, hunt = 0, since = 0; float z = 0;
+                while (hunt < 2 && g.State == GameState.Running && g.Score.Distance < 1900f)
+                {
+                    g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; float d = g.Player.Motor.Z; bool now = w == "reef" ? bounce > 0 : w == "city" ? fell > 0 : w == "cave" ? crystal > 2 : lantern > 0; if (now && !trait && ++since > (w == "reef" ? 14 : 8)) { trait = true; yield return Shot("51_" + w + "_trait"); }
+                    if (g.Section == SectionKind.Current && cur < 2 && d > z + 60) { z = d; cur++; yield return Shot("52_" + w + "_current" + cur); } if (g.Section == SectionKind.Hunt && g.Hunt.Danger != 0 && d > z + 70) { for (int i = 0; i < (hunt == 0 ? 35 : 62); i++) { bot.Step(Time.deltaTime); yield return null; } z = g.Player.Motor.Z; hunt++; yield return Shot("53_" + w + "_hunt" + hunt); }
+                }
+                g.Track.SpecialTouched -= Touch; g.Track.PillarFell -= Fell; if (w == "reef") { g.Flow.Add(1f); for (int i = 0; i < 25; i++) { bot.Step(Time.deltaTime); yield return null; } yield return Shot("54_rush"); }
+            }
+            g.ToMenu(); g.Store.Write(() => g.Store.AddItem(ItemId.Pearl, 30)); yield return Fast(20); for (int i = 0; i < 3; i++) g.Economy.Restore(); yield return Fast(10); yield return Shot("55_menu"); Button("ReefChip").Click(); yield return Fast(40); yield return new WaitForSecondsRealtime(0.6f); yield return Shot("56_reef"); cam.targetTexture = null;
+        }
+
         /// <summary>Renders review images when CR_SHOTS names a folder.</summary>
         [UnityTest, Timeout(300000)] public IEnumerator CaptureScreenshots()
         {
@@ -140,8 +215,8 @@ namespace EndlessRunner.Tests
             string[] tabs = { "", "boards", "style", "pals", "power", "upgrade", "bundles" }; for (int i = 1; i < 7; i++) { Button("Tab" + i).Click(); yield return Frames(35); yield return Shot("06_" + i + tabs[i]); } Button("Back").Click(); yield return Frames(40);
             Button("Worlds").Click(); yield return Frames(45); yield return Shot("07_worlds"); Button("Back").Click(); yield return Frames(40); Button("Missions").Click(); yield return Frames(45); yield return Shot("08_missions"); Button("Back").Click(); yield return Frames(40); Button("Bag").Click(); yield return Frames(45); yield return Shot("09_bag"); Button("Tab1").Click(); yield return Frames(20); yield return Shot("09_runs"); Button("Tab2").Click(); yield return Frames(20); yield return Shot("09_stats"); Button("Back").Click(); yield return Frames(40);
             Button("Daily").Click(); yield return Frames(45); yield return Shot("10_daily"); Button("Close").Click(); yield return Frames(40); Button("Settings").Click(); yield return Frames(45); yield return Shot("11_settings"); Button("Help").Click(); yield return Frames(45); yield return Shot("12_help"); foreach (var b in new[] { 0, 1 }) { UnityEngine.Object.FindObjectsByType<UIButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Last(x => x.name == "Close" && x.GetComponentInParent<UIPanel>().Shown).Click(); yield return Frames(40); }
-            g.Economy.Buy(g.Catalog.companions[1]); yield return Frames(120); yield return Shot("13_pal"); GameManager.SeedOverride = 3; g.StartRun(); g.Store.Write(() => g.Store.AddXp(20000)); g.ToMenu(); yield return Frames(30); g.StartRun(); var bot = new Autopilot(g, input); var cfg = g.Catalog.gameplay; float old = cfg.themeLength; cfg.themeLength = 200; int shot = 0; bool jet = false, brd = false, many = false;
-            try { while (shot < 8 && g.State != GameState.GameOver) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; float z = g.Player.Motor.Z; if (z > shot * 100 + 60) { yield return Shot("2" + shot + "_" + g.World.id); if (shot % 2 == 0) { canvas.enabled = false; yield return Shot("w_" + g.World.id); canvas.enabled = true; } shot++; } if (!many && z > 250) { many = true; g.PowerUps.Activate(PowerUpType.Shield); g.PowerUps.Activate(PowerUpType.CoinMagnet); g.PowerUps.Activate(PowerUpType.ScoreMultiplier); } if (!brd && z > 420) { brd = true; g.UseBoard(); } if (!jet && z > 640) { jet = true; g.PowerUps.Activate(PowerUpType.Jetpack); } } } finally { cfg.themeLength = old; }
+            g.Economy.Buy(g.Catalog.companions[1]); yield return Frames(120); yield return Shot("13_pal"); GameManager.SeedOverride = 3; g.StartRun(); g.Store.Write(() => g.Store.AddXp(20000)); g.ToMenu(); yield return Frames(30); g.StartRun(); var bot = new Autopilot(g, input); var cfg = g.Catalog.gameplay; float old = cfg.themeLength; cfg.themeLength = 200; int shot = 0; cfg.sectionInterval = 9000; cfg.firstSectionDistance = 9000; bool jet = false, brd = false, many = false;
+            try { while (shot < 8 && g.State != GameState.GameOver) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; float z = g.Player.Motor.Z; if (z > shot * 100 + 60) { yield return Shot("2" + shot + "_" + g.World.id); if (shot % 2 == 0) { canvas.enabled = false; yield return Shot("w_" + g.World.id); canvas.enabled = true; } shot++; } if (!many && z > 250) { many = true; g.PowerUps.Activate(PowerUpType.Shield); g.PowerUps.Activate(PowerUpType.CoinMagnet); g.PowerUps.Activate(PowerUpType.ScoreMultiplier); } if (!brd && z > 420) { brd = true; g.UseBoard(); } if (!jet && z > 640) { jet = true; g.PowerUps.Activate(PowerUpType.Jetpack); } } } finally { cfg.themeLength = old; cfg.sectionInterval = 520; cfg.firstSectionDistance = 320; }
             g.StartRun(); yield return Until(() => g.State == GameState.GameOver, 60f); yield return Frames(90); yield return Shot("30_gameover"); g.StartRun(); yield return Frames(60); g.Pause(); yield return Frames(50); yield return Shot("31_pause"); g.ToMenu(); g.Economy.Buy(g.Catalog.companions[4]); foreach (var w in new[] { "reef", "city", "cave", "abyss" }) { g.Store.Equip(Slots.World, w); g.PreviewWorld(); yield return Frames(70); yield return Shot("40_" + w); } Button("Bag").Click(); yield return Frames(20); Button("Tab1").Click(); yield return Frames(20); yield return Shot("41_runs"); Button("Tab2").Click(); yield return Frames(20); yield return Shot("42_stats"); cam.targetTexture = null;
         }
     }

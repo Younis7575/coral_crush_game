@@ -45,3 +45,13 @@ MonoBehaviour:
   stumbleWindow: 5
   boardDuration: 30
   jetpackHeight: 7
+  firstSectionDistance: 320
+  sectionInterval: 520
+  currentSeconds: 9
+  currentSpeed: 1.2
+  huntSeconds: 13
+  swimLowest: 0.9
+  swimStep: 1.8
+  bounceHeight: 4.4
+  closeCallTime: 0.3
+  flowSeconds: 7

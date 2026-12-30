@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: Sunken City
   tagline: Palaces that forgot the sun
   unlockLevel: 3
+  trait: 2
+  traitText: Old pillars fall onto the road
   portrait: {fileID: 21300000, guid: 2c3121ec6193e4c0c87586af0fc31557, type: 3}
-  music: {fileID: 8300000, guid: 0750a297a914a460c815e5d84677a744, type: 3}
+  music: {fileID: 8300000, guid: 807e163a7d2424efabf37443d8613975, type: 3}
   uiHue: 0
   uiBrightness: 1
   skyTop: {r: 0.30980393, g: 0.7529412, b: 0.9098039, a: 1}
@@ -41,6 +43,9 @@ MonoBehaviour:
   - {fileID: 3213876701125180610, guid: b6749cffc8d0b413492d2c4b8df3d652, type: 3}
   - {fileID: 4209066297366381897, guid: cb05e4fa79044476fa25573035f855cb, type: 3}
   - {fileID: 6871342978591148023, guid: 813aa05f9d60947928bae107f9ddf7e8, type: 3}
+  - {fileID: 772665426812016144, guid: 892413fff92504d908d50208802dd8d6, type: 3}
+  - {fileID: 2237178861210606689, guid: eab0a03523f3e45ac8e8d5834bb21e36, type: 3}
+  - {fileID: 5275612262007269301, guid: e83ddf711125a47a68c02377a1b6c05f, type: 3}
   obstacles:
   - type: 1
     prefabs:

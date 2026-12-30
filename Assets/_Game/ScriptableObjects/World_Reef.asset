@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: Coral Reef
   tagline: Warm light and dancing fish
   unlockLevel: 1
+  trait: 1
+  traitText: Bubbles throw you high over the reef
   portrait: {fileID: 21300000, guid: 329645bd1ac4d4c2aaec9d514064e532, type: 3}
-  music: {fileID: 8300000, guid: 8f4258b4a1c224320b2c21c6bb482304, type: 3}
+  music: {fileID: 8300000, guid: 33948e1997aa346649c22e06954d962f, type: 3}
   uiHue: -0.045
   uiBrightness: 1
   skyTop: {r: 0.56078434, g: 0.9411765, b: 1, a: 1}
@@ -41,6 +43,9 @@ MonoBehaviour:
   - {fileID: 3743075664719630662, guid: 05dbd6f4e4b3e4ee9a5ff5c0797e1dcc, type: 3}
   - {fileID: 2316594602576214881, guid: 55ffba0ce059a4cedb7438f64df505e0, type: 3}
   - {fileID: 8717440547151123472, guid: 94309e6efa5484291bf84e23f3235b0f, type: 3}
+  - {fileID: 3664331442188856685, guid: cfde27f0913ef4a108edc3932759c140, type: 3}
+  - {fileID: 8783628181381603425, guid: 777c79d028228472fa7113e4203f7603, type: 3}
+  - {fileID: 2347418883470324289, guid: edf849f31d1834c0d812ce22705694d1, type: 3}
   obstacles:
   - type: 1
     prefabs:

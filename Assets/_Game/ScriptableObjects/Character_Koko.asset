@@ -21,4 +21,6 @@ MonoBehaviour:
   unlockLevel: 9
   portrait: {fileID: 21300000, guid: 5cd73117de5a54c59a959996ab966b42, type: 3}
   accent: {r: 1, g: 0.49803922, b: 0.6901961, a: 1}
+  perk: 12
+  perkText: Ocean currents last 25% longer
   prefab: {fileID: 8981259216955911245, guid: edc4fcccb005e4291be21b62804f5ff0, type: 3}

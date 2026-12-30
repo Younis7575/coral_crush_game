@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: Crystal Cave
   tagline: Where the rocks sing
   unlockLevel: 6
+  trait: 3
+  traitText: 3 crystals turn obstacles into coins
   portrait: {fileID: 21300000, guid: f3d47b23900e946199296099d7ead6a1, type: 3}
-  music: {fileID: 8300000, guid: b1d3900841b9f4a53baed226e7d49059, type: 3}
+  music: {fileID: 8300000, guid: 686eadc01458a4cd3856cd2b7d60c6af, type: 3}
   uiHue: 0.13
   uiBrightness: 1
   skyTop: {r: 0.22745098, g: 0.11764706, b: 0.47058824, a: 1}
@@ -41,6 +43,9 @@ MonoBehaviour:
   - {fileID: 4647059237115817143, guid: cb7d8ad7dad2c4242ae68aa3e71d171d, type: 3}
   - {fileID: 5806697509490472639, guid: 05eb38ea0b22a423b94be5193367b5ca, type: 3}
   - {fileID: 1867133958749242522, guid: 1279506817a07456fa74f74b8ce288db, type: 3}
+  - {fileID: 3695171574940909070, guid: e0bcf523c63b3476abf49a1cc8db7d27, type: 3}
+  - {fileID: 1545185401802761675, guid: ff87ba1d8813a44e891eca9325147f03, type: 3}
+  - {fileID: 8062206386326532097, guid: 09d45ef832a284619b82ba5b8c7e552c, type: 3}
   obstacles:
   - type: 1
     prefabs:

@@ -168,5 +168,18 @@ namespace EndlessRunner.Tests
         }
         [Test] public void UpgradedPowerUpsLastLonger() { Give(100000); var p = new PowerUpManager(cat, eco, store); var u = cat.upgrades.First(x => x.id == UpgradeId.For(PowerUpType.Jetpack)); float d = p.DurationOf(PowerUpType.Jetpack); eco.BuyUpgrade(u); Assert.Greater(p.DurationOf(PowerUpType.Jetpack), d); }
         [Test] public void ScoreUsesTheMultiplierAndCoinsCountOnce() { var s = new ScoreManager(cat.economy); s.Reset(1); s.Tick(10f, 1f); int a = s.Score; Assert.Greater(a, 0); s.SetFactor(2); s.Tick(20f, 1f); Assert.AreEqual(a * 3, s.Score, 1); s.AddCoin(); Assert.AreEqual(1, s.Coins); }
+
+        // ---------- reef, talents and worlds ----------
+        [Test] public void TheReefIsRestoredStepByStepAndPaidOnce()
+        {
+            Assert.AreEqual(PurchaseResult.NotAvailable, eco.Restore()); Assert.AreEqual(0, eco.ReefStage); var reef = cat.economy.reef; int c = store.Coins, need = 0; foreach (var s in reef) need += s.pearls; store.Write(() => store.AddItem(ItemId.Pearl, need));
+            for (int i = 0; i < reef.Length; i++) { int p = store.Quantity(ItemId.Pearl); Assert.AreEqual(PurchaseResult.Success, eco.Restore(), reef[i].title); c += reef[i].coins; Assert.AreEqual(c, store.Coins); Assert.AreEqual(p - reef[i].pearls, store.Quantity(ItemId.Pearl)); Assert.AreEqual(i + 1, eco.ReefStage); if (i == 3) Reopen(); }
+            Assert.AreEqual(PurchaseResult.MaxLevel, eco.Restore()); Assert.AreEqual(0, store.Quantity(ItemId.Pearl)); Assert.AreEqual(c, store.Coins); CheckLedger();
+        }
+        [Test] public void EveryHeroHasATalentAndEveryWorldATrait()
+        {
+            Assert.AreEqual(cat.characters.Length, cat.characters.Select(x => x.perk).Distinct().Count()); foreach (var h in cat.characters) { Assert.AreNotEqual(Perk.None, h.perk, h.id); Assert.IsNotEmpty(h.perkText); } Assert.AreEqual(cat.themes.Length, cat.themes.Select(x => x.trait).Distinct().Count()); foreach (var w in cat.themes) { Assert.IsNotEmpty(w.traitText); Assert.AreEqual(6, w.segments.Length); }
+            foreach (var s in cat.economy.reef) { Assert.IsNotEmpty(s.story); Assert.Greater(s.pearls, 0); Assert.IsTrue(File.Exists("Assets/_Game/UI/Sprites/" + s.picture + ".png"), s.picture); }
+        }
     }
 }

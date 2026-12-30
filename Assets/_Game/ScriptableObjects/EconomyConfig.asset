@@ -50,3 +50,79 @@ MonoBehaviour:
     gems: 15
     itemId: revive
     itemCount: 1
+  pearlInterval: 380
+  reef:
+  - title: First light
+    story: A storm took the pearls and the reef fell asleep. The first ones bring
+      back the sun.
+    picture: pic_pearl
+    pearls: 3
+    coins: 200
+    gems: 2
+  - title: Bubble garden
+    story: Small bubbles rise again between the grey corals.
+    picture: pic_trail_bubbles
+    pearls: 5
+    coins: 300
+    gems: 2
+  - title: The clownfish return
+    story: A little family found its old home and moved right in.
+    picture: pic_pal_clown
+    pearls: 8
+    coins: 450
+    gems: 3
+  - title: Coral bloom
+    story: Pink and orange spread over the rocks overnight.
+    picture: pic_trail_petals
+    pearls: 12
+    coins: 600
+    gems: 4
+  - title: Seahorse meadow
+    story: The sea grass is tall enough to hide in again.
+    picture: pic_pal_seahorse
+    pearls: 16
+    coins: 800
+    gems: 5
+  - title: Old Shelly
+    story: The turtle who remembers every storm is back.
+    picture: pic_pal_turtle
+    pearls: 20
+    coins: 1000
+    gems: 6
+  - title: Shipwreck lanterns
+    story: Someone lights the lamps of the sunken ship each evening.
+    picture: pic_bundle_starter
+    pearls: 25
+    coins: 1200
+    gems: 8
+  - title: The golden shoal
+    story: Hundreds of fish turn the water to gold.
+    picture: pic_trail_gold
+    pearls: 30
+    coins: 1500
+    gems: 10
+  - title: Dance of the jellyfish
+    story: They only dance where the water is healthy.
+    picture: pic_pal_jellypink
+    pearls: 36
+    coins: 1800
+    gems: 12
+  - title: Road to the city
+    story: The gates of the sunken city open for the reef.
+    picture: world_city
+    pearls: 42
+    coins: 2200
+    gems: 15
+  - title: Song of the manta
+    story: At night a glowing manta circles above the corals.
+    picture: pic_pal_mantaglow
+    pearls: 50
+    coins: 2600
+    gems: 20
+  - title: The reef lives
+    story: Every pearl is home. The shark swims past and leaves you in peace. For
+      today.
+    picture: world_reef
+    pearls: 60
+    coins: 5000
+    gems: 40

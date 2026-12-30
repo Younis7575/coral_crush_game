@@ -16,8 +16,10 @@ MonoBehaviour:
   displayName: Deep Abyss
   tagline: Only the brave come this far
   unlockLevel: 10
+  trait: 4
+  traitText: Lanterns push back the dark
   portrait: {fileID: 21300000, guid: 5786255b2d74545d8bb960ac587eea39, type: 3}
-  music: {fileID: 8300000, guid: 07b84e9134246406f827db7497532941, type: 3}
+  music: {fileID: 8300000, guid: 448c5efac7e8843d0b727b6803dabd85, type: 3}
   uiHue: 0.045
   uiBrightness: 0.86
   skyTop: {r: 0.05490196, g: 0.22745098, b: 0.43137255, a: 1}
@@ -41,6 +43,9 @@ MonoBehaviour:
   - {fileID: 7596433146241459109, guid: 49cf47b752e5e4707b60c41b9ea467fc, type: 3}
   - {fileID: 836114392278033102, guid: 5261668f530a9466d865dd1303ad14f0, type: 3}
   - {fileID: 2574580188615112680, guid: ee6c241597cb246009864bd4da5ceb78, type: 3}
+  - {fileID: 7256080015210932253, guid: d2e31c653cee7483699179d0b8f56045, type: 3}
+  - {fileID: 6384033973381129541, guid: 37b80e0a93b204f12a67b0c386e9bf93, type: 3}
+  - {fileID: 5861953179209904705, guid: 698743b325fe24b29965df18cc6d891e, type: 3}
   obstacles:
   - type: 1
     prefabs:
