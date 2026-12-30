@@ -1,50 +1,54 @@
-# Implementation report, version 2.1.0
+# Implementation report, version 3.0.0
 
-The audit is in `AUDIT_REPORT.md`, the gaps in `MISSING_FEATURES.md`, the stages in `IMPLEMENTATION_PLAN.md`.
+Version 3.0 answers the design audit made after 2.1: the game looked good but had no idea of its own. The older reports are in the git history.
 
 ## What changed
-**Animation.** The run was rebuilt. Seven running clips, from 8 to 32 m/s, place each foot with inverse kinematics, roll from heel to toe, move the hips and turn the shoulders against them. The game blends between them by the real speed. Landing and stumbling are full strides, so they flow back into the run. Jump (both legs), slide, roll, crash, victory and standing are new, and the runner now looks around, waves and cheers in the menu. All twelve characters use the same clips.
 
-| Foot speed error while a foot is on the ground (median) | 11 m/s | 18 m/s | 26 m/s |
-|---|---|---|---|
-| Version 2.1 | 0.2 m/s | 0.6 m/s | 0.6 m/s |
+| Audit finding | Answer in 3.0 | Main files |
+|---|---|---|
+| No identity of its own | **Ocean Current**: the runner is lifted off the road and swims at three depths through rings | `CurrentTunnel.cs`, `PlayerMotor.cs`, `TrackSpawner.cs` |
+| Weak shark | **Shark Hunt**: red lanes announce each strike, then the shark charges through. Escaping pays a bonus | `SharkHunt.cs` |
+| No reward for risk | Close calls, rings and coin streaks fill the **Ocean Rush** bar, which doubles the score for a few seconds | `FlowMeter.cs` |
+| Worlds only looked different | One rule each: bubbles, falling pillars, crystals, lanterns | `TrackSpecial.cs`, `GameManager.cs` |
+| Random obstacles | 14 hand-made patterns mixed into the generated track; a fair route always stays open | `PatternGenerator.cs` |
+| No tutorial | Slows down and teaches each move once; can be repeated from Settings | `GameManager.cs`, `HudView.cs` |
+| Repeating scenery | Six track pieces per world instead of three, baked shading, surface grain, detailed road | `build_world.py`, `CRWorld.shader` |
+| Obstacles hard to see in dark worlds | Bright rim on obstacles | `CRWorld.shader` |
+| Heroes were only costumes | A different perk for each of the 12 heroes | `GameTypes.cs`, `PowerUpManager.cs` |
+| Short music loops | Arranged songs of 62 to 76 seconds, 13 new sounds | `make_audio.py` |
+| No long goal | Pearls and **My Reef** with 12 chapters | `ReefView.cs`, `EconomyService.cs` |
+| No way to share | Share button that opens the Android share menu | `ShareSheet.cs` |
 
-Version 2.0 kept its feet moving at about 6 m/s where the clip needed 8.5 m/s, and stopped speeding up at 20.4 m/s. That was measured on the clip in Blender, so the two sets of numbers are not measured in exactly the same way.
-
-**Shop.** Seven pals that swim beside the runner and can be taken off. Level requirements for ten items; anything already owned stays usable. Unknown or altered items are refused. A second press on the confirm button no longer buys twice.
-
-**Interface.** Its colours follow the selected world. The menu shows a different item each day at its normal price. The runner reacts to taps. The result screen names one next goal. Cards appear one after another.
-
-**Progression.** Run history with a chart, lifetime statistics and collection progress. The database keeps its size.
-
-**Release preparation.** Interfaces for interstitial advertisements and leaderboards, not connected. The scene builder asks before it overwrites. Build and test scripts in `Tools/ci`. Tests are silent.
+The store listing, graphics, privacy policy, form answers and launch guide are in `StoreListing/`.
 
 ## Automated checks
-Run in the Unity editor on macOS, 30 December 2026.
+Unity editor on macOS, 30 and 31 December 2026.
 
 | Suite | Result |
 |---|---|
-| EditMode | 57 of 57 passed |
-| PlayMode | 11 of 11 passed, plus the screenshot run |
-| Bot | Six different tracks, 2,200 m each, without a crash |
-| Builds | APK 52 MB and AAB 48 MB built without errors, version 2.1.0 (3). The APK was installed, the AAB was not tested |
+| EditMode | 66 of 66 passed |
+| PlayMode | 15 of 15 passed, plus the two screenshot runs |
+| Bot | Six different tracks, 2,200 m each. In each it swam two perfect currents and escaped one hunt. Up to four pooled objects were added during a run, none in three of the six |
+| Builds | APK 59 MB and AAB 53 MB built without errors, version 3.0.0 (4), target API 36. The AAB was not tested |
+
+The bot has perfect reactions. It shows that every track can be survived, not that it is comfortable for a person.
 
 ## Phone
-Infinix X6853, Android 16, sound off, one short run of 44 m on 30 December 2026.
+Infinix X6853, Android 16, sound off, one short run of 44 m on 31 December 2026.
 
-* The update over 2.0 kept the best score, coins and gems, so the database and its migration work with the SQLite of Android.
+* The update over 2.1 kept the best score, coins and gems.
 * Menu, run, crash and result screen work. No exception in the log.
-* 59 frames per second over about two seconds that cover the first metres and the result screen. This is too short to say anything about long runs.
-* 428 MB of memory (PSS) in use.
+* 59.6 frames per second over about two seconds that cover the first metres and the result screen. This says nothing about long runs.
+* 449 MB of memory (PSS) in use.
+* The Ocean Current, Shark Hunt, world rules, My Reef and the share menu were tested only in the editor, not on the phone. The share menu exists only on Android, so it has not been tried at all.
 
 ## Not done or limited
-* On the phone only one short run was made. Long runs, heat, the shop, other worlds, pause and resume through a call, and sound are not checked there.
-* The save file lies in the app folder of the shared storage. Android 11 and newer hide it from other apps. On Android 8 to 10 an app with storage permission could read or change it, so scores and coins are not protected against cheating.
-* The animation is made by script, not motion capture. It is natural for a stylised character but not equal to recorded human movement. The transition from slide or jump into the run is a short blend, not a planted step. During a boost above 40 m/s the feet slide.
-* Items have one short description and a picture; there is no second, longer text.
-* Pals reuse the sea life of the game. No hats or other wearable extras exist.
-* The world models were not changed in this version.
-* Advertisements, purchases with real money, leaderboards, analytics, crash reports and cloud save are interfaces only. No button offers them.
-* The bundle is signed with the debug key. Google Play refuses it until the owner creates a release keystore.
+* No real player has tested this version. Whether it is fun, too hard or too easy is not known. This is the most important open point before a launch.
 * Music and sounds are synthesised and were not judged by ear.
-* The interface is in English only. One phone model is available for testing.
+* The art and animation are made by script. They are consistent, but below what a team of artists produces for the largest runners.
+* During a boost above 40 m/s the feet slide.
+* No advertisements, purchases with real money, leaderboards, cloud save, analytics or crash reports. Only interfaces exist, and no button offers them. The game therefore earns nothing yet.
+* English only.
+* The bundle is signed with the debug key. Google Play refuses it until the owner creates a release keystore.
+* The save file is not protected against cheating on Android 8 to 10.
+* One phone model is available for testing. Long runs, heat, slow phones and calls during a run are not checked.

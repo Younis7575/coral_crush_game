@@ -23,4 +23,11 @@ Mark each point on at least one slow and one fast phone.
 - [ ] Update over version 2.0: coins, items and best score are still there, statistics are filled
 - [ ] Items with a level requirement show the lock; buy and take off a pal
 - [ ] Each world changes the colours of the interface; tap the runner in the menu
+- [ ] New player: the tutorial teaches left, right, jump and slide; Settings can repeat it
+- [ ] Ocean Current: swim up and down, all rings give the bonus
+- [ ] Shark Hunt: the red lane is clear in every world, on a bright screen outdoors too
+- [ ] Bubbles, falling pillars, crystals and lanterns work and are understood without help
+- [ ] Pearls are kept after a crash; My Reef opens a chapter
+- [ ] Share opens the Android menu
+- [ ] Update over 2.1: coins, items and records are still there
 - [ ] Bag: runs and statistics match the last runs

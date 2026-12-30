@@ -11,6 +11,8 @@ A 3D underwater endless runner for **Android**, built with Unity and URP. All mo
 
 ![Worlds](Docs/Previews/worlds.png)
 
+![Ocean Current, Shark Hunt, bubbles, crystals and My Reef](Docs/Previews/moments.png)
+
 ## Play
 
 Open the folder from Unity Hub, open the scene, set the Game view to a portrait size (for example 1080x2400) and press Play.
@@ -22,6 +24,8 @@ Open the folder from Unity Hub, open the scene, set the Game view to a portrait 
 | Slide (fast fall in the air) | Swipe down | S or Down |
 | Hoverboard | Double tap or the board button | H or E |
 | Pause / back | Pause button or Back | Esc |
+
+Sections of the run: the Ocean Current (swim up and down through rings) and the Shark Hunt (leave the red lanes). Close calls, rings and coin streaks fill the Ocean Rush bar.
 
 ## Architecture
 
@@ -58,13 +62,13 @@ Bones named `Chest`, `FootL`, `FootR` and `HandR` receive the jetpack, boots and
 
 `Assets/_Game/Animations/Runner.controller` has one state per clip. The states need these exact names; code crossfades between them, so no transitions are needed.
 
-`Idle IdleLook Wave Run Jump JumpR Fall Land Slide Roll Stumble Crash Victory Hoverboard Jetpack`
+`Idle IdleLook Wave Run Jump JumpR Fall Land Slide Roll Stumble Crash Victory Hoverboard Jetpack Swim`
 
 `Run`, `Land` and `Stumble` are blend trees over the float parameter `Speed` (metres per second). Each running clip covers one stride at the speed in its name (`Run8` to `Run32`), with the left foot landing at the start and the right foot halfway, so the feet stay planted at every speed. `Rate` only corrects speeds outside that range. The clips come from `Tools/Blender/motion.py`; `MotionTests` measures the foot sliding. To use other clips, create an Animator Override Controller.
 
 ## Worlds
 
-Each `World_*` asset sets water, fog, sun, caustics, light rays, music, unlock level, three 40 m track segments, obstacles and sea life. The order is the `themes` array in `GameCatalog`; the length of each is `themeLength` in `GameplayConfig`. Colours of the models come from the palettes `Art/CR_World.png` and `Art/CR_World_Glow.png`.
+Each `World_*` asset sets water, fog, sun, caustics, light rays, music, unlock level, six 40 m track segments, obstacles and sea life. The order is the `themes` array in `GameCatalog`; the length of each is `themeLength` in `GameplayConfig`. Colours of the models come from the palettes `Art/CR_World.png` and `Art/CR_World_Glow.png`.
 
 The source of the art is in `Tools/` (Blender and Python scripts).
 
