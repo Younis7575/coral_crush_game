@@ -110,6 +110,8 @@ PUMP={'UpperArmL':(-10,10),'LowerArmL':(96,),'UpperArmR':(104,4),'LowerArmR':(96
 BRD={'Hips':(-6,0,60),'Spine':(-9,0,-14),'Chest':(-5,0,-16),'Head':(8,0,-28),'UpperLegL':(36,-20),'UpperLegR':(34,-20),'LowerLegL':(-60,),'LowerLegR':(-56,),'Foot*':(20,-10),'UpperArmL':(14,-56),'UpperArmR':(4,-46),'LowerArm*':(30,)}
 JET={'Hips':(-34,),'Spine':(-4,),'Chest':(6,),'Neck':(12,),'Head':(20,),'UpperLegL':(-4,),'LowerLegL':(-24,),'UpperLegR':(14,),'LowerLegR':(-52,),'Foot*':(-38,),'UpperArm*':(-28,-18),'LowerArm*':(24,)}
 
+SWM={'Hips':(-70,),'Spine':(6,),'Chest':(10,),'Neck':(18,),'Head':(30,),'UpperLeg*':(2,-3),'LowerLeg*':(-16,),'Foot*':(-42,),'UpperArm*':(150,-14),'LowerArm*':(16,),'Hand*':(-6,)}
+
 # ---------------- standing, feet stay where they are ----------------
 def stand(sec,extra=None):
     def pose(p):
@@ -134,6 +136,7 @@ CLIPS.update(Jump=keyed(.42,JUMP,0),JumpR=keyed(.42,[(t,flip(sym(d))) for t,d in
  Crash=keyed(1.15,[(0,{'UpperLegL':(40,),'LowerLegL':(-30,),'UpperLegR':(-14,),'LowerLegR':(-60,),'UpperArm*':(30,-10),'LowerArm*':(70,)}),(.09,HIT,.05,-.05),(.24,FLYB,.26,-.30),(.40,{**DOWN,'Hips':(80,)},.0,-.52),(.49,{**DOWN,'Hips':(74,),'UpperLegL':(34,-12)},.075,-.60),(.60,DOWN,0,-.68),(.80,SITUP,0,-.70),(1,{**SITUP,'Head':(-24,0,12)},0,-.70)]),
  Victory=keyed(1.6,[(0,REL),(.12,SQ),(.28,CHEER,.30),(.42,{**SQ,'UpperArm*':(110,-20)}),(.54,PUMP),(.64,{**PUMP,'UpperArmR':(142,-4),'LowerArmR':(60,)}),(.74,PUMP),(.86,{**PUMP,'UpperArmR':(142,-4),'LowerArmR':(60,)}),(1,REL)]),
  Hoverboard=wave(1.6,BRD,{'UpperArmL':(8,8,1,0),'UpperArmR':(8,8,1,.5),'Spine':(3,3,1,.1),'Chest':(2,2,1,.2),'LowerLegL':(6,0,1,.25),'LowerLegR':(6,0,1,.25),'UpperLegL':(4,0,1,.75),'UpperLegR':(4,0,1,.75)}),
+ Swim=wave(.8,SWM,{'UpperLegL':(16,0,1,0),'UpperLegR':(16,0,1,.5),'LowerLegL':(13,0,1,.86),'LowerLegR':(13,0,1,.36),'FootL':(10,0,1,.75),'FootR':(10,0,1,.25),'UpperArmL':(5,5,1,.1),'UpperArmR':(5,5,1,.6),'Hips':(3,5,1,.2),'Chest':(3,4,1,.45)},.04),
  Jetpack=wave(1.3,JET,{'UpperLegL':(10,0,1,0),'UpperLegR':(10,0,1,.5),'LowerLegL':(8,0,1,.9),'LowerLegR':(8,0,1,.4),'UpperArmL':(6,6,1,0),'UpperArmR':(6,6,1,.5),'Hips':(3,3,1,.3)},.05))
 CLIPS['Hoverboard']=CLIPS['Hoverboard'][:2]+(1,)
 
@@ -180,4 +183,5 @@ def sheet(name,rows,rot,who='Zaya',gap=1.25):
 sheet('run',[[('Run11',i/10) for i in range(10)],[('Run26',i/10) for i in range(10)]],90); sheet('run_front',[[('Run11',i/10) for i in range(10)],[('Run18',i/10) for i in range(10)]],0,'Younis')
 sheet('moves',[[('Jump',i/9) for i in range(10)],[('Slide',i/9) for i in range(10)],[('Roll',i/9) for i in range(10)],[('Crash',i/9) for i in range(10)]],90)
 sheet('moves2',[[('Land18',i/9) for i in range(10)],[('Stumble18',i/9) for i in range(10)],[('Victory',i/9) for i in range(10)]],50); sheet('idle',[[('Idle',i/4) for i in range(4)]+[('IdleLook',i/8) for i in(2,3,5,6)]+[('Wave',i/8) for i in(2,4)]],0,'Younis')
+sheet('swim',[[('Swim',i/8) for i in range(8)],[('Jetpack',i/8) for i in range(8)]],90)
 print('DONE')

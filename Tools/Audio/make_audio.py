@@ -1,5 +1,6 @@
-"""Synthesizes every CoralRush sound from scratch. Usage: python3 make_audio.py <Audio folder>"""
-import sys,wave,os,numpy as np
+"""Synthesizes every CoralRush sound from scratch.
+Usage: python3 make_audio.py <Audio folder> [--sfx | --music name]. Music needs Blender on the PATH, whose audio module writes the OGG files."""
+import sys,wave,os,subprocess,tempfile,shutil,numpy as np
 R=44100; O=sys.argv[1]; rng=np.random.default_rng(7)
 t=lambda d:np.arange(int(R*d))/R
 def env(n,a=.005,k=6.): x=np.arange(n)/R; return np.minimum(1,x/a)*np.exp(-k*x)*np.minimum(1,(n/R-x)/.01)
@@ -8,6 +9,7 @@ def lp(x,fc):
 def bp(x,a,b): return lp(x,b)-lp(x,a)
 def sweep(d,f0,f1,k=1.): x=t(d); f=f0*(f1/f0)**((x/d)**k); return np.sin(2*np.pi*np.cumsum(f)/R)
 noise=lambda d:rng.standard_normal(int(R*d))
+def bubble(f): return sweep(.11,f,f*2.1,1.6)*env(int(R*.11),.004,24)
 def tone(d,f,h=(1,.3,.1),k=6,a=.004): x=t(d); return sum(g*np.sin(2*np.pi*f*(i+1)*x)*np.exp(-i*4*x) for i,g in enumerate(h))*env(len(x),a,k)
 def seq(ns,step,**k):
     L=int(R*(step*(len(ns)-1)+k.get('d',.4)))+1; o=np.zeros(L)
@@ -34,38 +36,93 @@ S['Shield']=sweep(.7,240,900,.5)*env(int(R*.7),.05,4)+.5*seq([659.25,987.8],.12,
 x=noise(.6); S['ShieldBreak']=bp(x,1500,9000)*env(len(x),.001,11)+sweep(.6,900,160)*env(len(x),.002,7)*.6
 S['Boost']=sweep(.9,90,740,.6)*env(int(R*.9),.04,2.6)+.6*bp(noise(.9),500,6000)*env(int(R*.9),.08,3)
 S['LevelUp']=seq([523.25,659.25,784,1046.5,784,1046.5,1318.5,1568],.085,d=.9,h=(1,.4,.25,.12),k=4)
-for k,v in S.items(): save(f'Sfx/{k}.wav',v)
+# ---------------- ocean currents, shark, worlds and rewards ----------------
+def pad(x,n): return np.pad(x,(0,max(0,n-len(x))))[:n]
+def mix(d,*p):
+    o=np.zeros(int(R*d))
+    for at,x in p: i=int(at*R); x=x[:len(o)-i]; o[i:i+len(x)]+=x
+    return o
+swell=lambda d,a,b:bp(noise(d),a,b)*np.sin(np.pi*np.linspace(0,1,int(R*d))**.6)**1.5
+S['Current']=mix(1.5,(0,.9*swell(1.5,250,3500)),(0,sweep(1.2,110,520,.8)*env(int(R*1.2),.2,2.2)*.8),(.15,seq([523.25,659.25,784,1046.5,1318.5,1568],.09,d=.7,k=4)*.55))
+S['Ring']=mix(.6,(0,tone(.6,1046.5,(1,.15,.3,.05,.12),7)),(.045,tone(.5,1568,(1,.2,.2),8)*.7))
+S['Bounce']=mix(.55,(0,sweep(.45,170,880,.45)*env(int(R*.45),.004,6)),(0,.5*sweep(.3,90,240)*env(int(R*.3),.003,9)),(.08,.25*seq([1318.5,1760],.07,d=.3)))
+S['Crystal']=mix(1.1,*[(i*.012,tone(1.05,f,(1,.05,.35,.02,.18),k)*g) for i,(f,k,g) in enumerate(((1174.7,3.2,1),(1760,4,.5),(2793.8,6,.3),(3520,8,.2)))])
+S['Resonance']=mix(2.0,*[(i*.07,tone(1.7,f,(1,.1,.35,.08,.2),2.4)) for i,f in enumerate((587.3,880,1174.7,1480,1760,2349))],(.05,.5*sweep(1.2,60,40)*env(int(R*1.2),.01,3)),(.1,.3*swell(1.4,3000,11000)))
+S['Lantern']=mix(1.0,(0,.35*swell(.5,900,6000)),(.05,seq([440,554.4,659.3,880],.06,d=.8,h=(1,.2,.05),k=4)))
+S['Pearl']=mix(1.2,(0,bubble(700)*.4),(.05,seq([784,1174.7,1568,2349.3],.08,d=.95,h=(1,.25,.3,.05,.1),k=3.6)))
+S['CloseCall']=mix(.32,(0,bp(noise(.3),1500,9000)*np.sin(np.pi*np.linspace(0,1,int(R*.3)))**4),(.1,tone(.2,1568,(1,.3),16)*.6))
+S['Flow']=mix(1.7,(0,.6*sweep(1.,80,900,.6)*env(int(R*1.),.05,2)),(0,.5*swell(1.1,700,9000)),(.35,seq([523.25,784,1046.5,1318.5,1568,2093],.07,d=1.0,h=(1,.5,.35,.2),k=3)),(.35,.7*sweep(.6,150,42,.5)*env(int(R*.6),.002,6)))
+S['Warning']=mix(.7,*[(i*.17,sum(np.sin(2*np.pi*f*t(.14))/(j+1) for j,f in enumerate((349.2,698.5,1047.6)))*env(int(R*.14),.004,9)) for i in range(2)],(0,.6*sweep(.7,70,52)*env(int(R*.7),.02,4)))
+S['SharkBite']=mix(.7,(0,1.0*sweep(.5,190,38,.5)*env(int(R*.5),.002,7)),(0,bp(noise(.2),500,5200)*env(int(R*.2),.001,26)),(.07,.7*bp(noise(.3),200,2500)*env(int(R*.3),.002,14)))
+S['Escape']=mix(1.6,(0,seq([523.25,659.25,784],.1,d=.5,h=(1,.5,.3,.2),k=6)),(.32,sum(tone(1.2,f,(1,.4,.3,.15),2.6) for f in(523.25,784,1046.5,1318.5))*.45),(.3,.25*swell(1.2,2500,10000)))
+S['Pillar']=mix(.8,(0,sweep(.7,95,30,.6)*env(int(R*.7),.002,5.5)),(0,.7*bp(noise(.5),90,1400)*env(int(R*.5),.002,9)),*[(.05+.06*i,.25*bp(noise(.1),700,3000)*env(int(R*.1),.002,35)) for i in range(5)])
+only=sys.argv[3] if '--music' in sys.argv else None
+if only is None:
+    for k,v in S.items(): save(f'Sfx/{k}.wav',v)
 
-def bubble(f): return sweep(.11,f,f*2.1,1.6)*env(int(R*.11),.004,24)
-def music(path,bpm,prog,bars,run,seed=0,lead=(1,.12,.32,.05),drums=1.,pad=.05,arp=1.,bub=6,dark=1500,scale=None):
-    b=60/bpm; N=int(R*b*4*bars); L=np.zeros(N); Rr=np.zeros(N)
-    def add(y,at,g,pan=0.):  # wraps the tail so the loop is seamless
-        i=(int(at*R)+np.arange(len(y)))%N; np.add.at(L,i,y*g*(1-max(0,pan))); np.add.at(Rr,i,y*g*(1+min(0,pan)))
-    hz=lambda m:440*2**((m-69)/12); penta=scale or [0,2,4,7,9,12,14,16]
-    saw=lambda f,d,h=9:sum(np.sin(2*np.pi*f*i*t(d)+i)/i for i in range(1,h))
-    kick=sweep(.28,150,42,.45)*env(int(R*.28),.001,13); s=noise(.2); snare=bp(s,900,7500)*env(len(s),.001,20)+.5*tone(.2,190,(1,),22); hs=noise(.05); hat=(hs-lp(hs,7500))*env(len(hs),.001,75)
-    mel=np.random.default_rng(seed or (11 if run else 5)); motif=[mel.choice(len(penta)) if mel.random()<.68 else -1 for _ in range(16)]
-    for bar in range(bars):
-        root,q=prog[bar%len(prog)]; T0=bar*4*b; ch=[root,root+(3 if q else 4),root+7,root+12]
-        for j,m in enumerate(ch):
-            d=4*b; y=lp(saw(hz(m+12),d,7)+saw(hz(m+12)*1.006,d,7),dark if run else 1000); y*=np.minimum(1,t(d)/.25)*np.minimum(1,(d-t(d))/.3); add(y,T0,pad,(-.5,.5,-.25,.25)[j])
-        for e in range(8):
-            if run or e in(0,3,6): d=b*(.42 if run else .7); y=lp(saw(hz(root-12+(12 if run and e%4==3 else 0)),d),520)*env(int(R*d),.005,4); add(y[:int(R*d)],T0+e*b/2,.26)
-        for e in range(16):
-            if (bar//4)%2 or not run: 
-                n=motif[(e+bar%2*5)%16]
-                if n>=0 and (run or e%2==0): add(tone(.45,hz(72+penta[n]),lead,7),T0+e*b/4,.12,.35 if e%4<2 else -.35)
-            elif run: add(tone(.2,hz(ch[e%4]+24),(1,.4,.2),14),T0+e*b/4,.075*arp,(-.4,.4)[e%2])
-        for q4 in range(4):
-            if run or q4%2==0: add(kick,T0+q4*b,.55*drums if run else .3)
-            if q4%2: add(snare,T0+q4*b,.2*drums if run else .07)
-            for h in range(4 if run else 2): add(hat,T0+(q4+h/(4 if run else 2))*b,.08*drums if h%2 else .05*drums,.2)
-    bs=np.random.default_rng(seed+99)
-    for _ in range(bub*bars//2): add(bubble(bs.uniform(260,900)),bs.uniform(0,N/R),bs.uniform(.02,.06),bs.uniform(-.8,.8))
-    x=np.stack([L,Rr],1); save(path,np.tanh(x*1.15),.82,True)
-mino=[0,3,5,7,10,12,15,17]; lyd=[0,2,4,6,7,11,12,14]
-music('Music/Menu.wav',92,[(41,0),(48,0),(50,1),(46,0)],8,False,5)
-music('Music/Reef.wav',126,[(48,0),(43,0),(45,1),(41,0)],16,True,21)
-music('Music/City.wav',118,[(45,1),(41,0),(43,0),(40,1)],16,True,34,(1,.5,.2,.2),.9,.06,.8,5,1300,mino)
-music('Music/Cave.wav',122,[(41,0),(43,0),(40,1),(45,1)],16,True,47,(1,.05,.5,.35),.8,.06,1.3,8,2200,lyd)
-music('Music/Abyss.wav',132,[(38,1),(34,0),(36,0),(33,1)],16,True,58,(1,.6,.45,.3),1.15,.07,.7,9,800,mino)
+# ---------------- music: arranged pieces that loop without a seam ----------------
+hz=lambda m:440*2**((m-69)/12)
+def reverb(x,wet,d=1.7):
+    n=int(R*d); r=np.random.default_rng(3); o=[]
+    for c in(0,1): ir=lp(r.standard_normal(n),5200)*np.exp(-4.2*np.arange(n)/n*1.4)*np.minimum(1,np.arange(n)/600); ir/=np.sqrt((ir**2).sum()); L=x.shape[0]; o.append(np.fft.irfft(np.fft.rfft(x[:,c],L)*np.fft.rfft(np.pad(ir,(0,max(0,L-n)))[:L],L),L))
+    return x+wet*np.stack(o,1)
+def song(name,bpm,key,scale,form,style,seed):
+    """form: (chords as scale steps, layers, energy) per 4-bar phrase. Layers: p pad, b bass, k drums, h hats, a arpeggio, m melody, o octave, c bells, r riser."""
+    b=60/bpm; bars=len(form)*4; N=int(R*b*4*bars); L=np.zeros(N); Q=np.zeros(N); g=np.random.default_rng(seed)
+    def add(y,at,v,pan=0.): i=(int(at*R)+np.arange(len(y)))%N; L[i]+=y*v*(1-max(0,pan)); Q[i]+=y*v*(1+min(0,pan))
+    deg=lambda d,o=0:key+scale[d%7]+12*(d//7+o)
+    saw=lambda f,d,h:sum(np.sin(2*np.pi*f*i*t(d)+i*i)/i for i in range(1,h))
+    kick=sweep(.3,165,43,.4)*env(int(R*.3),.001,12); n=noise(.22); snare=bp(n,1100,8000)*env(len(n),.001,18)+.5*tone(.22,196,(1,.3),20); n=noise(.05); hat=(n-lp(n,7500))*env(len(n),.001,75); n=noise(.2); shake=(n-lp(n,5200))*env(len(n),.03,22); crash=bp(noise(1.8),3000,12000)*env(int(R*1.8),.002,2.6)
+    swing=style.get('swing',0); beat=style.get('kick',(0,4,8,12)); lead=style['lead']; arp=style.get('arp',(0,1,2,3,2,1,2,3)); cache={}
+    def pluck(m,d,h,k): 
+        key_=(m,d,h,k)
+        if key_ not in cache: cache[key_]=tone(d,hz(m),h,k)
+        return cache[key_]
+    # A phrase that answers itself: motif, motif, variation, ending on a chord tone.
+    def phrase():
+        rh=g.choice(len(RH)); line=[]; cur=int(g.integers(7,10))
+        for s_ in RH[rh]: line.append((s_,cur)); cur=int(np.clip(cur+g.choice([-2,-1,-1,1,1,2,3]),5,13))
+        return line
+    RH=[(0,3,6,8,12),(0,2,4,8,10,14),(0,4,6,10,12),(0,3,6,10,11,12),(0,6,8,11,14)]; A=phrase(); B=phrase()
+    for f,(ch,lay,en) in enumerate(form):
+        for k in range(4):
+            bar=f*4+k; T0=bar*4*b; root=ch[k%len(ch)]; tr=[root,root+2,root+4]
+            if 'p' in lay:
+                for j,q in enumerate((tr[0],tr[1],tr[2],tr[0]+7)):
+                    d=4*b+.25; y=lp(sum(saw(hz(deg(q,1))*x,d,6) for x in(1,1.005,.995)),style.get('dark',1300)*(.6+.6*en)); y*=np.minimum(1,t(d)/.18)*np.minimum(1,(d-t(d))/.3); add(y,T0,.028,(-.6,.6,-.3,.3)[j])
+            if 'b' in lay:
+                for s_ in style.get('bass',(0,3,6,8,11,14)): d=b*.62; m=deg(root,-1)+(12 if s_ in(6,14) and en>.6 else 0); y=lp(saw(hz(m),d,8),260+520*en)*env(int(R*d),.005,3.6); add(y+.5*np.sin(2*np.pi*hz(m)*t(d)[:len(y)])*env(len(y),.005,3.6),T0+s_*b/4,.21)
+            if 'k' in lay:
+                for s_ in beat: add(kick,T0+s_*b/4,.5*(.7+.3*en))
+                for s_ in(4,12): add(snare,T0+s_*b/4,.2*(.6+.5*en))
+                if k==3 and en>.5: [add(snare,T0+(12+i)*b/4,.07+.04*i) for i in range(4)]
+                if k==0 and en>.7: add(crash,T0,.07)
+            if 'h' in lay:
+                for s_ in range(16): add(hat if s_%4!=2 else shake,T0+(s_+(swing if s_%2 else 0))*b/4,(.035,.02,.06,.025)[s_%4]*(.6+.6*en),.25 if s_%2 else -.15)
+            if 'a' in lay:
+                for s_ in range(16): q=arp[s_%len(arp)]; add(pluck(deg((tr+[root+7])[q],2),.32,(1,.35,.2,.08),11),T0+(s_+(swing if s_%2 else 0))*b/4,.05*(.6+.5*en),(-.55,.55)[s_%2])
+            if 'm' in lay:
+                src=(A,A,B,A)[k]; cut=len(src)-(1 if k==3 else 0)
+                for i,(s_,q) in enumerate(src[:cut]):
+                    if k==2: q+=1
+                    if i==0 or i==cut-1: q=min((c+7*o for c in tr for o in range(-1,3)),key=lambda c:abs(c-q)) # chord tone on strong notes
+                    y=pluck(deg(q,1),.62,lead,style.get('decay',5)); add(y,T0+(s_)*b/4,.15,.12); add(y,T0+(s_+3)*b/4,.035,-.7); 
+                    if 'o' in lay: add(pluck(deg(q,2),.5,(1,.2,.1),7),T0+s_*b/4,.045,-.3)
+            if 'c' in lay:
+                for s_,q in((0,2),(6,0),(10,1)): add(pluck(deg(tr[q],3),1.3,(1,.04,.3,.02,.15),2.8),T0+s_*b/4,.05,(-.5,.5,0)[q])
+            if 'r' in lay and k==3: d=4*b; x=t(d)/d; add((lambda z:z-lp(z,1800))(noise(d))[:len(x)]*x**3,T0,.09)
+    for _ in range(style.get('bub',3)*bars//2): add(bubble(g.uniform(260,900)),g.uniform(0,N/R),g.uniform(.015,.045),g.uniform(-.8,.8))
+    x=reverb(np.stack([L,Q],1),style.get('wet',.10)); x=np.tanh(x/np.sqrt((x**2).mean())*.17*1.5); tmp=tempfile.mkdtemp(); w=os.path.join(tmp,name+'.wav'); global O; keep,O=O,tmp; save(name+'.wav',x,.86,True); O=keep
+    blender=shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
+    subprocess.run([blender,'-b','--factory-startup','--python-expr',f"import aud; aud.Sound({w!r}).write({os.path.join(os.path.abspath(O),'Music',name+'.ogg')!r},rate=44100,channels=2,format=aud.FORMAT_S16,container=aud.CONTAINER_OGG,codec=aud.CODEC_VORBIS,bitrate=144000)"],check=True,stdout=subprocess.DEVNULL); shutil.rmtree(tmp); print(name,round(N/R,1),'s')
+maj=[0,2,4,5,7,9,11]; mino=[0,2,3,5,7,8,10]; lyd=[0,2,4,6,7,9,11]; dor=[0,2,3,5,7,9,10]; phr=[0,1,3,5,7,8,10]
+V=(0,4,5,3); C=(3,4,5,5); D=(5,3,0,4); E=(3,0,4,5)
+SONGS={
+'Menu':(92,48,lyd,[(V,'pc',.3),(V,'pcbh',.4),(D,'pbhm',.45),(E,'pbhkma',.5),(V,'pcbh',.4),(D,'pbhkma',.55)],dict(lead=(1,.08,.35,.03,.1),kick=(0,10),bass=(0,6,10),decay=3.2,wet=.2,dark=1000,bub=5),5),
+'Reef':(126,48,maj,[(V,'pbha',.45),(V,'pbkhm',.7),(V,'pbkhma',.8),(C,'pbkhao',.85),(E,'pbkhmaor',.95),(D,'pcm',.35),(D,'pcbhar',.5),(V,'pbkhma',.85),(E,'pbkhmaoc',1),(C,'pbkhar',.8)],dict(lead=(1,.12,.32,.05),kick=(0,6,8,14),wet=.1,dark=1700),21),
+'City':(116,45,dor,[(V,'pbhc',.4),((0,3,6,4),'pbkhm',.65),((0,3,6,4),'pbkhma',.75),((5,6,0,0),'pbkhoma',.85),((3,4,0,6),'pbkhmar',.9),((0,6,5,4),'pcm',.3),((0,6,5,4),'pbhamr',.5),((0,3,6,4),'pbkhmao',.95),((5,6,0,0),'pbkhmac',1)],dict(lead=(1,.5,.2,.2),kick=(0,4,8,12),swing=.28,bass=(0,3,4,8,11,12),wet=.12,dark=1400),34),
+'Cave':(122,41,lyd,[(V,'pc',.35),((0,1,0,4),'pbhca',.5),((0,1,0,4),'pbkhcm',.7),((5,1,4,0),'pbkham',.8),((5,1,4,0),'pbkhamor',.9),((3,4,5,1),'pcm',.3),((0,1,0,4),'pbhcar',.55),((5,1,4,0),'pbkhamc',.95),((3,1,4,0),'pbkhamoc',1)],dict(lead=(1,.05,.5,.35),kick=(0,7,8),arp=(0,2,1,3,2,3,1,2),wet=.24,dark=2100,decay=4),47),
+'Abyss':(132,38,phr,[((0,0,1,0),'pb',.45),((0,1,0,6),'pbkh',.7),((0,1,5,6),'pbkhm',.8),((0,1,5,6),'pbkhma',.9),((5,6,0,1),'pbkhmaor',1),((0,0,5,1),'pc',.3),((0,0,5,1),'pbhcr',.5),((0,1,5,6),'pbkhmao',1),((5,6,0,1),'pbkhma',1),((3,1,0,0),'pbkhar',.85)],dict(lead=(1,.6,.45,.3),kick=(0,3,8,11),bass=(0,2,3,6,8,10,11,14),arp=(0,0,2,1,0,3,2,1),wet=.14,dark=900),58)}
+if '--sfx' not in sys.argv:
+    for k,a in SONGS.items():
+        if only in(None,k): song(k,*a)

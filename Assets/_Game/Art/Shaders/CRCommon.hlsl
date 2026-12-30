@@ -4,9 +4,9 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_GlowMap); SAMPLER(sampler_GlowMap);
 CBUFFER_START(UnityPerMaterial)
-float4 _BaseMap_ST; half4 _Tint; float4 _Motion; half _GlowDay; half _GlowNight; half _Rim; half _Gloss;
+float4 _BaseMap_ST; half4 _Tint; float4 _Motion; half _GlowDay; half _GlowNight; half _Rim; half _Gloss; half _Grain;
 CBUFFER_END
-float _CR_Night; float4 _CR_Curve; half _CR_Caustics; TEXTURE2D(_CR_CausticMap); SAMPLER(sampler_CR_CausticMap);
+float _CR_Night; float4 _CR_Curve; half _CR_Caustics; TEXTURE2D(_CR_CausticMap); SAMPLER(sampler_CR_CausticMap); TEXTURE2D(_CR_GrainMap); SAMPLER(sampler_CR_GrainMap);
 // Bends the world away from the camera, which gives the track its rolling horizon.
 float3 CRBend(float3 p){ float d=max(0,p.z-_WorldSpaceCameraPos.z-14.0); p.xy+=_CR_Curve.xy*d*d; return p; }
 // _Motion: x swimming tail, y jellyfish pulse, z ray wings, w plants swaying in the current.

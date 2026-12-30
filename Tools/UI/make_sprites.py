@@ -82,3 +82,8 @@ def caustics(n=512,cells=9):
     e=(d2-d1)*cells; v=np.clip(np.exp(-e*7)*1.05+.12*np.exp(-e*1.6),0,1); im=Image.fromarray((v*255).astype('uint8')); im=im.filter(ImageFilter.GaussianBlur(.8)); im.save(f'{O}/../../Art/CR_Caustics.png')
 caustics()
 mk('fx_bubble',lambda d:(C(d,128,128,120,150),C(d,128,128,106,34),A(d,128,128,86,190,262,16,255),C(d,84,84,9)))
+def grain():
+    """Soft tileable noise for the surface of stone, sand and wood."""
+    import numpy as np
+    r=np.random.default_rng(12); n=256; f=np.hypot(*np.meshgrid(np.fft.fftfreq(n)*n,np.fft.fftfreq(n)*n)); f[0,0]=1; a=np.fft.ifft2(np.fft.fft2(r.standard_normal((n,n)))/f**1.05*(f>2)).real; a=(a-a.mean())/a.std()*.17+.5; Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).save(f'{O}/../../Art/CR_Grain.png')
+grain()
