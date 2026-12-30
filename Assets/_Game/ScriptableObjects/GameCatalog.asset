@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c733c38512c3470cbf827862f7bd8fa, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.GameCatalog
+  gameplay: {fileID: 11400000, guid: 0fa9df63385e343b5b7cc1adebba34b0, type: 2}
+  characters:
+  - {fileID: 11400000, guid: 252677394deb24c05881741f6166c6af, type: 2}
+  - {fileID: 11400000, guid: cc92c1bd61406434ab74d29b7e8c657e, type: 2}
+  - {fileID: 11400000, guid: 2a79f2a120dd24d62915243eed4666ff, type: 2}
+  - {fileID: 11400000, guid: 9db14d66f43cf4d71a466ee55457d4f1, type: 2}
+  - {fileID: 11400000, guid: 6afd854eaea594c1ab1ca85d5eea4f93, type: 2}
+  - {fileID: 11400000, guid: b897bfc01e17f4b65815e9dd9c4da97c, type: 2}
+  boards:
+  - {fileID: 11400000, guid: 4839824b25b9e47b99bc27e7261de9c3, type: 2}
+  - {fileID: 11400000, guid: b11c331bd921e41f6a7e58d1d2e9cd51, type: 2}
+  - {fileID: 11400000, guid: 3fb2f2b4153824cd48b6c9d0f57794cc, type: 2}
+  - {fileID: 11400000, guid: 10e7eeabb5f6f4d03b409e5e3e1e7544, type: 2}
+  - {fileID: 11400000, guid: 66c555df08752404a9f628f2c72f013a, type: 2}
+  upgrades:
+  - {fileID: 11400000, guid: 63315e935613049d5a49d8fbd1a7e7ea, type: 2}
+  - {fileID: 11400000, guid: b5ab4ebe0d0c14f07956edb0b40293e9, type: 2}
+  - {fileID: 11400000, guid: 0fdb4b4c1a4b8409b97df69c2cfc9012, type: 2}
+  - {fileID: 11400000, guid: 1b9916f1292674e068790b9a22f6debc, type: 2}
+  themes:
+  - {fileID: 11400000, guid: 55d55cef24c274ae0ae700d2cf1093b1, type: 2}
+  - {fileID: 11400000, guid: 16963badb61bf46c0922260445343ed6, type: 2}
+  - {fileID: 11400000, guid: debba471ee63d4faf8311474d02cb8de, type: 2}
+  - {fileID: 11400000, guid: e426cb786001949a092baedc6187ee3c, type: 2}
+  - {fileID: 11400000, guid: 4676f0fb41a4c48a3bb3383ba3253a7d, type: 2}
+  - {fileID: 11400000, guid: f3db3023e0b1f410bbdc2cc7a96af3b0, type: 2}
+  - {fileID: 11400000, guid: c32e1e82e6ae14a39ad860beeea51fd0, type: 2}
+  - {fileID: 11400000, guid: 65c935e3643324fcb9454408a3033631, type: 2}
+  missions:
+  - {fileID: 11400000, guid: 6daa32dbad179432583eb48f0faec519, type: 2}
+  - {fileID: 11400000, guid: b77a7d857b1b648c7a6c86bdc218baad, type: 2}
+  - {fileID: 11400000, guid: a773c3d9d728f425e89ecbcd5179e325, type: 2}
+  - {fileID: 11400000, guid: 9f089beacd9a147cdb0a1b8ec741172e, type: 2}
+  - {fileID: 11400000, guid: b7b98b73e70774a2f80a4ebc8543c6c9, type: 2}
+  - {fileID: 11400000, guid: 5ebb2600b04494d2ea703fb7f9e01328, type: 2}
+  - {fileID: 11400000, guid: 38ee69976fba84829b6fa9e496a83aa4, type: 2}
+  - {fileID: 11400000, guid: 62966dba8ea4e4a1fa36a52a0b79d1d8, type: 2}
+  - {fileID: 11400000, guid: f6d06ab3e8aab497cbfc94f8ad9402ec, type: 2}
+  - {fileID: 11400000, guid: ec14ca26ce10d4d2ea6674b3fbca049e, type: 2}
+  - {fileID: 11400000, guid: c7690eb2caae04875a5951b3f3ab42e9, type: 2}
+  - {fileID: 11400000, guid: 13f73241412bb42d8b28564bfa4bab68, type: 2}
+  achievements:
+  - {fileID: 11400000, guid: d22f0441b134349ddbe356084ce0a6bf, type: 2}
+  - {fileID: 11400000, guid: 43a3aec3460454c23a8527188cdb821d, type: 2}
+  - {fileID: 11400000, guid: 89fd1aa02700a482790e18f914effc8f, type: 2}
+  - {fileID: 11400000, guid: c49c8974485a2418c89c91ea3118400b, type: 2}
+  - {fileID: 11400000, guid: f468b9433221f4a6c9618c9148406bd0, type: 2}
+  - {fileID: 11400000, guid: 2502430db960f48bd94af4a4be4d281b, type: 2}
+  dailyRewards: 64000000c80000002c010000c20100005802000020030000dc050000
+  reviveTokenPrice: 900
+  boardChargePrice: 300

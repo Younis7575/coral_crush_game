@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fda01d06fda943b893a282c43bc74d6, type: 3}
+  m_Name: Upgrade_CoinMagnet
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.UpgradeData
+  type: 0
+  displayName: Coin Magnet
+  description: Pulls in coins
+  icon: {fileID: 0}
+  color: {r: 1, g: 0.43529412, b: 0.36862746, a: 1}
+  durations:
+  - 8
+  - 10
+  - 12
+  - 14
+  - 17
+  - 20
+  - 24
+  costs: 900100008403000008070000ac0d000064190000f82a0000

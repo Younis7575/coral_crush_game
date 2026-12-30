@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3138ac0cacd2b4bbba8cbc19d6d21765, type: 3}
+  m_Name: UITheme
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.UITheme
+  font: {fileID: 11400000, guid: 9b5622722d408467aa87e7f71cfb52ad, type: 2}
+  sprites:
+  - {fileID: 21300000, guid: db65e9cbff7904002bcd6cf72c27eda7, type: 3}
+  - {fileID: 21300000, guid: 4f65c2724611945c389bb4166a8fe95d, type: 3}
+  - {fileID: 21300000, guid: 9678a0d0bd0e4416f85cd6b8cee24954, type: 3}
+  - {fileID: 21300000, guid: c18d02e4e120c401ea170ed7d5d3bd8f, type: 3}
+  - {fileID: 21300000, guid: 26ddfb375704c4b41bbd6e8d6d930abd, type: 3}
+  - {fileID: 21300000, guid: 2cd593a8dc94e41d287f8bdd69c7f600, type: 3}
+  - {fileID: 21300000, guid: f420dd1529389418fb3d11b68821ee5b, type: 3}
+  - {fileID: 21300000, guid: 349783405fb6e4b1aa39edaec17784ce, type: 3}
+  - {fileID: 21300000, guid: 57a34b3f597254bb88b36121d79c0e8f, type: 3}
+  - {fileID: 21300000, guid: 9787215cfc2d94977a4747bb4d68939e, type: 3}
+  - {fileID: 21300000, guid: 9abb364537f6647c1a2582ec0a700641, type: 3}
+  - {fileID: 21300000, guid: 04dd0a85374d043bb84305cccc2cae8d, type: 3}
+  - {fileID: 21300000, guid: 3207a8c8231184623b72e6a8e240d846, type: 3}
+  - {fileID: 21300000, guid: f4347df4a294f4daba63318923d11a64, type: 3}
+  - {fileID: 21300000, guid: 364016252acc346d4abe31e98737f4c8, type: 3}
+  - {fileID: 21300000, guid: a994ac221580041de899a217bf86490a, type: 3}
+  - {fileID: 21300000, guid: 714b74068877b47b4b9c7eabd9418e49, type: 3}
+  - {fileID: 21300000, guid: 902ae6f64d9e442fb86c614d49249c41, type: 3}
+  - {fileID: 21300000, guid: 7c12b356de53745c88fd6f69276cdfed, type: 3}
+  - {fileID: 21300000, guid: 05082dae8c0404bc1a7184636cd54cf3, type: 3}
+  - {fileID: 21300000, guid: e7fa8d0b91aa44f3d9db8cb78416cd09, type: 3}
+  - {fileID: 21300000, guid: bc531c778f39d482abba2caecddc8087, type: 3}
+  - {fileID: 21300000, guid: 6b743cc1213fc44b8828d856a175134a, type: 3}
+  - {fileID: 21300000, guid: 7058ae3339d33454cb9f16215f91fce7, type: 3}
+  - {fileID: 21300000, guid: 1d4c8beec2c2444ef8dc81a3e90182dc, type: 3}
+  - {fileID: 21300000, guid: a4eaf308bc7b2453fb0153d75ecf7823, type: 3}
+  - {fileID: 21300000, guid: 4c96ea84e534d44a6b5dc8d158ea91df, type: 3}
+  - {fileID: 21300000, guid: 37244921659ff417aa2efa74c4352deb, type: 3}
+  - {fileID: 21300000, guid: 9738e9f1e4ae04eac86bc632eebaca77, type: 3}
+  - {fileID: 21300000, guid: e2f8e3306ee0a404ba1b2e10cfec1a3b, type: 3}
+  ink: {r: 0.14117648, g: 0.101960786, b: 0.2901961, a: 1}
+  card: {r: 1, g: 1, b: 1, a: 1}
+  cardAlt: {r: 0.93333334, g: 0.91764706, b: 0.9843137, a: 1}
+  muted: {r: 0.43137255, g: 0.4, b: 0.56078434, a: 1}
+  coral: {r: 1, g: 0.43529412, b: 0.36862746, a: 1}
+  coralDeep: {r: 0.8980392, g: 0.28235295, b: 0.3019608, a: 1}
+  turquoise: {r: 0.13725491, g: 0.76862746, b: 0.72156864, a: 1}
+  teal: {r: 0.05490196, g: 0.49803922, b: 0.54901963, a: 1}
+  gold: {r: 1, g: 0.79607844, b: 0.27058825, a: 1}
+  orange: {r: 1, g: 0.5686275, b: 0.21960784, a: 1}
+  purple: {r: 0.47843137, g: 0.28235295, b: 0.7882353, a: 1}
+  purpleDeep: {r: 0.26666668, g: 0.14117648, b: 0.5411765, a: 1}
+  cyan: {r: 0.27058825, g: 0.8392157, b: 0.93333334, a: 1}

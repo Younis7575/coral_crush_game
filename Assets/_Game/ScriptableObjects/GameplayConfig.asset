@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abddfafa78947413f833304940a06664, type: 3}
+  m_Name: GameplayConfig
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.GameplayConfig
+  startSpeed: 11
+  maxSpeed: 26
+  speedRampTime: 110
+  laneWidth: 2.4
+  laneChangeTime: 0.18
+  jumpHeight: 1.75
+  bootsJumpHeight: 3.6
+  jumpDuration: 0.62
+  slideDuration: 0.7
+  fastFallSpeed: 24
+  inputBuffer: 0.15
+  coyoteTime: 0.08
+  stepHeight: 0.35
+  standHeight: 1.6
+  slideHeight: 0.75
+  swipeThreshold: 0.06
+  doubleTapTime: 0.3
+  firstRowDistance: 45
+  spawnAhead: 170
+  despawnBehind: 18
+  segmentLength: 40
+  easyGapSeconds: 1.75
+  hardGapSeconds: 1.15
+  movingVehicleRange: 70
+  movingVehicleRatio: 0.55
+  coinSpacing: 1.6
+  themeLength: 600
+  powerUpInterval: 260
+  reviveInvulnerability: 2.5
+  boardBreakInvulnerability: 1.5
+  stumbleWindow: 5
+  boardDuration: 30
+  jetpackHeight: 7

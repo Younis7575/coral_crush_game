@@ -1,0 +1,86 @@
+# Coral Rush
+
+A 3D three-lane endless runner for **Android**, built with Unity and URP. All models, animations, sounds, music, icons and shaders were made for this project. The font is Inter (SIL Open Font License).
+
+| | |
+|---|---|
+| Unity | 6000.3.31f1 with Android Build Support |
+| Packages | URP 17.3.0, Input System 1.17.0, uGUI 2.0.0 (TextMeshPro), Test Framework 1.6.0 |
+| Target | Android 8.0 (API 26) and newer, ARM64, portrait, IL2CPP, Vulkan with OpenGL ES 3 fallback |
+| Scene | `Assets/_Game/Scenes/CoralRush.unity` |
+
+## Play
+
+Open the folder from Unity Hub, open the scene, set the Game view to a portrait size (for example 1080x2400) and press Play.
+
+| Action | Phone | Keyboard |
+|---|---|---|
+| Change lane | Swipe left / right | A, D or arrow keys |
+| Jump | Swipe up | W, Up or Space |
+| Slide (fast fall in the air) | Swipe down | S or Down |
+| Hoverboard | Double tap or the board button | H or E |
+| Pause / back | Pause button or Back | Esc |
+
+## Architecture
+
+`GameManager` is the composition root: it owns the state (Menu, Running, Paused, Crashed, GameOver) and ticks the systems in a fixed order. Systems talk through C# events. There are no singletons and no `Find` calls in game code.
+
+| Folder in `Assets/_Game/Scripts` | Contents |
+|---|---|
+| `Core` | GameManager, SaveSystem, ObjectPool, SpeedManager, ScoreManager, MissionManager, ShopManager, VfxManager, QualityManager |
+| `Player` | InputReader, PlayerMotor (pure movement rules), PlayerController, CollisionHandler, CharacterVisual, CameraRig |
+| `World` | PatternGenerator (always leaves a fair route), TrackSpawner, ObstacleField, Obstacle, ThemeDirector |
+| `Collectibles`, `Chaser`, `Audio`, `UI` | Coins and power-ups, chase drone, sound, all screens |
+| `Data` | ScriptableObject definitions and save data |
+| `Editor` | GameSceneBuilder, ProjectValidator, BuildTools |
+
+Collisions use a small custom volume field instead of physics, so results do not depend on frame rate. Track pieces, obstacles, coins and pickups are pooled.
+
+Tuning lives in `Assets/_Game/ScriptableObjects`: `GameplayConfig` (speed, jump, spacing), `Upgrade_*`, `Character_*`, `Board_*`, `Goal_*` (missions and achievements), `Theme_*` and `GameCatalog`.
+
+> **Important:** the menu item **Coral Rush > Build Game Scene** regenerates the scene, prefabs and data assets, and overwrites manual edits to them, except `GameplayConfig`. After hand editing, either stop using that menu item or make the change in `GameSceneBuilder.cs`.
+
+## Replace a character (FBX or GLB)
+
+1. Import the model. Unity reads FBX directly; convert GLB to FBX in Blender, or add a glTF importer package.
+2. In the model's **Rig** tab choose Generic, or Humanoid if its clips are Humanoid.
+3. Create a prefab: an empty root with `CharacterVisual`, and the model as a child, facing +Z with feet at y = 0 and about 1.6 m tall.
+4. Put the `Animator` on the object the clip paths start from (for the included characters this is the `Rig` child). Add `AnimationEventRelay` to that same object.
+5. Assign the Animator to `CharacterVisual`, and assign the prefab to a `Character_*` asset.
+
+Bones named `Chest`, `FootL`, `FootR` and `HandR` receive the jetpack, boots and magnet. Without them the gear follows the character root.
+
+## Animator
+
+`Assets/_Game/Animations/Runner.controller` has one state per clip. The states need these exact names; code crossfades between them, so no transitions are needed.
+
+`Idle Run Jump Fall Land Slide Roll DodgeLeft DodgeRight Stumble Crash Victory Hoverboard Jetpack`
+
+`Run` uses the float parameter `RunSpeed` as its speed multiplier and carries two `Footstep` events. To use other clips, create an Animator Override Controller.
+
+## Themes
+
+Each `Theme_*` asset sets sky, fog, sun, ambient light and three 40 m track segments. The order is the `themes` array in `GameCatalog`; the length of each is `themeLength` in `GameplayConfig`. Colours of the models come from the palettes `Art/CR_World.png` and `Art/CR_World_Glow.png`.
+
+The source of the art is in `Tools/` (Blender and Python scripts).
+
+## Build for Android
+
+* **Coral Rush > Build Android APK** writes `Builds/CoralRush.apk`, signed with a debug key, for testing on your own phone.
+* **Coral Rush > Build Play Store Bundle (AAB)** writes `Builds/CoralRush.aab`. First create your own keystore in Project Settings > Player > Publishing Settings, and set your own package name (now `com.coralrush.runner`). Keep the keystore safe: updates need the same key.
+
+Install over USB or wireless debugging:
+
+```bash
+adb install -r Builds/CoralRush.apk
+```
+
+## Tests
+
+Window > General > Test Runner. EditMode covers rules, fairness, save, shop, missions and missing references. PlayMode runs the real scene: button flow, keyboard, power-ups, a bot that runs six tracks, and allocations. Set the environment variable `CR_SHOTS` to a folder to also save screenshots.
+
+## Known limitations
+
+* Art and animation are stylised, low-poly and generated by script. They are not equal to the work of a professional art team.
+* No online features: no ads, purchases, leaderboards or cloud save. Coins are earned only by playing. The save file is local and is validated, but it is not tamper-proof.
+* The interface is in English only.

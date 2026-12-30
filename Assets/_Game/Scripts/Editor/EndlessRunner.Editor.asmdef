@@ -1,0 +1,1 @@
+{"name":"EndlessRunner.Editor","rootNamespace":"EndlessRunner.EditorTools","references":["EndlessRunner","Unity.InputSystem","Unity.TextMeshPro","UnityEngine.UI","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],"includePlatforms":["Editor"]}
