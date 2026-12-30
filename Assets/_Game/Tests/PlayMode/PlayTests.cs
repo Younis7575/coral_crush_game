@@ -40,10 +40,10 @@ namespace EndlessRunner.Tests
         private GameManager g; private InputReader input; private string save; private static string Shots => Environment.GetEnvironmentVariable("CR_SHOTS");
         [UnitySetUp] public IEnumerator Load()
         {
-            save = Path.Combine(Path.GetTempPath(), "crp_" + Guid.NewGuid().ToString("N") + ".json"); GameManager.SavePathOverride = save; GameManager.SeedOverride = 11; SceneManager.LoadScene("CoralRush"); yield return null; yield return null;
+            save = Path.Combine(Path.GetTempPath(), "crp_" + Guid.NewGuid().ToString("N") + ".db"); GameManager.SavePathOverride = save; GameManager.SeedOverride = 11; SceneManager.LoadScene("CoralRush"); yield return null; yield return null;
             g = UnityEngine.Object.FindFirstObjectByType<GameManager>(); input = UnityEngine.Object.FindFirstObjectByType<InputReader>(); Assert.AreEqual(GameState.Menu, g.State);
         }
-        [TearDown] public void Clean() { Time.timeScale = 1f; Time.captureDeltaTime = 0f; GameManager.SavePathOverride = null; GameManager.SeedOverride = null; foreach (var s in new[] { "", ".bak", ".tmp" }) if (File.Exists(save + s)) File.Delete(save + s); }
+        [TearDown] public void Clean() { Time.timeScale = 1f; Time.captureDeltaTime = 0f; GameManager.SavePathOverride = null; GameManager.SeedOverride = null; foreach (var s in new[] { "", ".bak", "-wal", "-shm" }) if (File.Exists(save + s)) File.Delete(save + s); }
         private static UIButton Button(string n) => UnityEngine.Object.FindObjectsByType<UIButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).First(b => b.name == n);
         private IEnumerator Until(Func<bool> f, float max) { float t = 0; while (!f() && t < max) { t += Time.deltaTime; yield return null; } Assert.IsTrue(f(), "Timed out in state " + g.State); }
 
@@ -51,9 +51,9 @@ namespace EndlessRunner.Tests
         {
             Button("Play").Click(); yield return null; Assert.AreEqual(GameState.Running, g.State); yield return new WaitForSeconds(0.5f); Assert.Greater(g.Score.Distance, 3f);
             Button("Pause").Click(); float d = g.Player.Motor.Z; yield return new WaitForSecondsRealtime(0.3f); Assert.AreEqual(GameState.Paused, g.State); Assert.AreEqual(d, g.Player.Motor.Z); Button("Resume").Click(); yield return new WaitForSecondsRealtime(2.2f); Assert.AreEqual(GameState.Running, g.State);
-            yield return Until(() => g.State == GameState.GameOver, 40f); int best = g.Save.Data.bestScore; Assert.Greater(best, 0); Assert.AreEqual(best, new SaveSystem(save).Data.bestScore, "Best score was not persisted");
-            yield return new WaitForSecondsRealtime(0.4f); Button("Revive").Click(); yield return null; Assert.AreEqual(GameState.Running, g.State); Assert.AreEqual(0, g.Save.Data.reviveTokens); yield return new WaitForSeconds(0.5f); Assert.AreEqual(GameState.Running, g.State, "Revive must not crash at once");
-            yield return Until(() => g.State == GameState.GameOver, 40f); Assert.IsFalse(g.CanRevive); yield return new WaitForSecondsRealtime(0.4f); Button("Retry").Click(); yield return null; Assert.AreEqual(GameState.Running, g.State); Assert.Less(g.Player.Motor.Z, 2f);
+            yield return Until(() => g.State == GameState.GameOver, 40f); int best = g.Store.BestScore, coins = g.Store.Coins, banked = g.Score.Coins; Assert.Greater(best, 0); using (var other = new GameDatabase(save)) { Assert.AreEqual(best, other.Scalar("SELECT best_score FROM PlayerProfile"), "Best score was not persisted"); Assert.AreEqual(coins, other.Scalar("SELECT coins FROM Wallet")); }
+            yield return new WaitForSecondsRealtime(0.4f); Button("Revive").Click(); yield return null; Assert.AreEqual(GameState.Running, g.State); Assert.AreEqual(0, g.Store.Quantity(ItemId.Revive)); yield return new WaitForSeconds(0.5f); Assert.AreEqual(GameState.Running, g.State, "Revive must not crash at once");
+            yield return Until(() => g.State == GameState.GameOver, 40f); Assert.IsFalse(g.CanRevive); Assert.AreEqual(1, g.Store.Database.Scalar("SELECT COUNT(*) FROM RunHistory")); Assert.AreEqual(g.Score.Coins, g.Store.Database.Scalar("SELECT SUM(amount) FROM Transactions WHERE type='run_reward' AND currency='coins'"), "A revived run must not be paid twice"); yield return new WaitForSecondsRealtime(0.4f); Button("Retry").Click(); yield return null; Assert.AreEqual(GameState.Running, g.State); Assert.Less(g.Player.Motor.Z, 2f);
         }
 
         [UnityTest] public IEnumerator KeyboardMovesJumpsAndSlides()
@@ -94,27 +94,42 @@ namespace EndlessRunner.Tests
             Time.captureDeltaTime = 1f / 60f; Application.targetFrameRate = -1; var cat = g.Catalog;
             for (int i = 0; i < cat.characters.Length; i++)
             {
-                string id = cat.characters[i].id, bd = cat.boards[i % cat.boards.Length].id; var d = g.Save.Data; if (!d.characters.Contains(id)) d.characters.Add(id); if (!d.boards.Contains(bd)) d.boards.Add(bd); d.character = id; d.board = bd; g.ToMenu(); g.RefreshLoadout();
+                string id = cat.characters[i].id; Rich(); var bd = cat.boards[i % cat.boards.Length]; foreach (var it in new ShopItem[] { cat.characters[i], bd }) { if (!g.Economy.Owns(it)) g.Economy.Buy(it); Assert.AreEqual(PurchaseResult.Success, g.Economy.Equip(it), it.id); } g.ToMenu(); g.RefreshLoadout();
                 for (int f = 0; f < 50; f++) yield return null; var a = g.Player.Visual.Animator; Assert.IsTrue(a.GetCurrentAnimatorStateInfo(0).IsName("Idle"), id + " is not idling"); Snap("c" + i + "a_" + id);
                 g.StartRun(); g.PowerUps.GrantInvulnerability(9); var foot = a.transform.Find("Hips/UpperLegL/LowerLegL"); Assert.NotNull(foot, id + " leg bone"); var q = foot.localRotation; float moved = 0; for (int f = 0; f < 40; f++) { yield return null; moved = Mathf.Max(moved, Quaternion.Angle(q, foot.localRotation)); } Assert.Greater(moved, 15f, id + " does not animate"); Snap("c" + i + "b_" + id);
-                d.boardCharges = 3; g.UseBoard(); for (int f = 0; f < 40; f++) yield return null; Assert.IsTrue(g.Player.OnBoard); Snap("c" + i + "c_" + id);
+                g.Store.Write(() => g.Store.AddItem(ItemId.BoardCharge, 1)); g.UseBoard(); for (int f = 0; f < 40; f++) yield return null; Assert.IsTrue(g.Player.OnBoard); Snap("c" + i + "c_" + id);
             }
         }
+        private void Rich() => g.Store.Write(() => { g.Store.Move(Currency.Coins, 60000, "test", null); g.Store.Move(Currency.Gems, 400, "test", null); });
         private static void Snap(string n)
         {
             if (string.IsNullOrEmpty(Shots)) return; Directory.CreateDirectory(Shots); var cam = Camera.main; var rt = RenderTexture.GetTemporary(540, 1200, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4); var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); var act = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(540, 1200, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 540, 1200), 0, 0); RenderTexture.active = act; cam.targetTexture = old; RenderTexture.ReleaseTemporary(rt); File.WriteAllBytes(Path.Combine(Shots, n + ".png"), t.EncodeToPNG()); UnityEngine.Object.Destroy(t);
         }
+
+        /// <summary>Opens every page through its own button and buys through the dialog.</summary>
+        [UnityTest] public IEnumerator EveryMenuButtonOpensItsPage()
+        {
+            foreach (var (b, page) in new[] { ("Shop", "Shop"), ("Heroes", "Shop"), ("Boards", "Shop"), ("Worlds", "Worlds"), ("Bag", "Bag"), ("Missions", "Missions"), ("WorldChip", "Worlds"), ("Upgrades", "Shop"), ("Bundles", "Shop") }) { Button(b).Click(); yield return null; Assert.IsTrue(Panel(page).Shown, b); Button("Back").Click(); yield return new WaitForSecondsRealtime(0.45f); Assert.IsFalse(Panel(page).Shown); }
+            foreach (var b in new[] { "Daily", "Settings" }) { Button(b).Click(); yield return null; Assert.IsTrue(Panel(b).Shown, b); Button("Close").Click(); yield return new WaitForSecondsRealtime(0.45f); }
+            int c = g.Store.Coins; Button("Daily").Click(); yield return null; Button("Claim").Click(); yield return null; Assert.Greater(g.Store.Coins, c); Assert.IsFalse(g.Economy.DailyReady); Button("Close").Click(); yield return new WaitForSecondsRealtime(0.45f);
+            Button("Heroes").Click(); yield return null; Button("Card_neon").Click(); Button("Action").Click(); yield return null; Assert.IsTrue(Panel("Dialog").Shown); Button("Confirm").Click(); yield return null; Assert.IsFalse(g.Store.Owns("neon"), "Too expensive"); yield return new WaitForSecondsRealtime(0.45f); Rich(); Button("Action").Click(); yield return null; Button("Confirm").Click(); yield return null; Assert.IsTrue(g.Store.Owns("neon")); Button("Action").Click(); yield return null; Assert.AreEqual("neon", g.Store.Equipped(Slots.Character));
+        }
+        private static UIPanel Panel(string n) => UnityEngine.Object.FindObjectsByType<UIPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(p => p.name == n);
 
         /// <summary>Renders review images when CR_SHOTS names a folder.</summary>
         [UnityTest, Timeout(300000)] public IEnumerator CaptureScreenshots()
         {
             if (string.IsNullOrEmpty(Shots)) Assert.Ignore("CR_SHOTS not set"); Directory.CreateDirectory(Shots); QualitySettings.SetQualityLevel(2); var cam = Camera.main; var canvas = GameObject.Find("UI").GetComponent<Canvas>(); var rt = new RenderTexture(1080, 2400, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = rt; canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 0.4f; Time.captureDeltaTime = 1f / 60f; Application.targetFrameRate = -1;
             IEnumerator Shot(string n) { yield return null; Canvas.ForceUpdateCanvases(); var t = new Texture2D(1080, 2400, TextureFormat.RGB24, false); var old = RenderTexture.active; cam.Render(); RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1080, 2400), 0, 0); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(Shots, n + ".png"), t.EncodeToPNG()); UnityEngine.Object.Destroy(t); }
-            IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
-            yield return Frames(90); yield return Shot("01_menu"); Button("Shop").Click(); yield return Frames(60); yield return Shot("02_shop"); g.Save.Data.coins = 9000; Button("Tab2").Click(); yield return Frames(40); yield return Shot("03_upgrades"); Button("Close").Click(); yield return Frames(40); Button("Missions").Click(); yield return Frames(50); yield return Shot("04_missions"); Button("Close").Click(); yield return Frames(40); Button("Daily").Click(); yield return Frames(50); yield return Shot("05_daily"); Button("Close").Click(); yield return Frames(40);
-            GameManager.SeedOverride = 3; Button("Play").Click(); var bot = new Autopilot(g, input); var cfg = g.Catalog.gameplay; cfg.themeLength = 160; int shot = 0; bool jet = false, brd = false;
-            try { while (shot < 8 && g.State != GameState.GameOver) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; float z = g.Player.Motor.Z; if (z > shot * 160 + 95) { yield return Shot("1" + shot + "_" + g.Catalog.themes[shot].name); shot++; } if (!brd && z > 420) { brd = true; g.UseBoard(); } if (!jet && z > 900) { jet = true; g.PowerUps.Activate(PowerUpType.Jetpack); } } } finally { cfg.themeLength = 600; }
-            g.PowerUps.Clear(); yield return Until(() => g.State == GameState.GameOver, 60f); yield return Frames(90); yield return Shot("20_gameover"); g.StartRun(); yield return Frames(60); g.Pause(); yield return Frames(50); yield return Shot("21_pause"); cam.targetTexture = null;
+            IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; yield return new WaitForSecondsRealtime(0.5f); }
+            yield return Frames(90); yield return Shot("01_menu"); Rich(); yield return Frames(4);
+            Button("Heroes").Click(); yield return Frames(60); yield return Shot("02_heroes"); Button("Card_neon").Click(); yield return Frames(30); yield return Shot("03_neon"); Button("Action").Click(); yield return Frames(40); yield return Shot("04_confirm"); Button("Confirm").Click(); yield return Frames(50); Assert.IsTrue(g.Store.Owns("neon")); yield return Shot("05_bought"); yield return new WaitForSecondsRealtime(2f);
+            string[] tabs = { "", "boards", "style", "power", "upgrade", "bundles" }; for (int i = 1; i < 6; i++) { Button("Tab" + i).Click(); yield return Frames(35); yield return Shot("06_" + i + tabs[i]); } Button("Back").Click(); yield return Frames(40);
+            Button("Worlds").Click(); yield return Frames(45); yield return Shot("07_worlds"); Button("Back").Click(); yield return Frames(40); Button("Missions").Click(); yield return Frames(45); yield return Shot("08_missions"); Button("Back").Click(); yield return Frames(40); Button("Bag").Click(); yield return Frames(45); yield return Shot("09_bag"); Button("Back").Click(); yield return Frames(40);
+            Button("Daily").Click(); yield return Frames(45); yield return Shot("10_daily"); Button("Close").Click(); yield return Frames(40); Button("Settings").Click(); yield return Frames(45); yield return Shot("11_settings"); Button("Help").Click(); yield return Frames(45); yield return Shot("12_help"); foreach (var b in new[] { 0, 1 }) { UnityEngine.Object.FindObjectsByType<UIButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Last(x => x.name == "Close" && x.GetComponentInParent<UIPanel>().Shown).Click(); yield return Frames(40); }
+            GameManager.SeedOverride = 3; g.StartRun(); g.Store.Write(() => g.Store.AddXp(20000)); g.ToMenu(); yield return Frames(30); g.StartRun(); var bot = new Autopilot(g, input); var cfg = g.Catalog.gameplay; float old = cfg.themeLength; cfg.themeLength = 200; int shot = 0; bool jet = false, brd = false, many = false;
+            try { while (shot < 8 && g.State != GameState.GameOver) { g.PowerUps.GrantInvulnerability(0.5f); bot.Step(Time.deltaTime); yield return null; float z = g.Player.Motor.Z; if (z > shot * 100 + 60) { yield return Shot("2" + shot + "_" + g.World.id); if (shot % 2 == 0) { canvas.enabled = false; yield return Shot("w_" + g.World.id); canvas.enabled = true; } shot++; } if (!many && z > 250) { many = true; g.PowerUps.Activate(PowerUpType.Shield); g.PowerUps.Activate(PowerUpType.CoinMagnet); g.PowerUps.Activate(PowerUpType.ScoreMultiplier); } if (!brd && z > 420) { brd = true; g.UseBoard(); } if (!jet && z > 640) { jet = true; g.PowerUps.Activate(PowerUpType.Jetpack); } } } finally { cfg.themeLength = old; }
+            g.StartRun(); yield return Until(() => g.State == GameState.GameOver, 60f); yield return Frames(90); yield return Shot("30_gameover"); g.StartRun(); yield return Frames(60); g.Pause(); yield return Frames(50); yield return Shot("31_pause"); cam.targetTexture = null;
         }
     }
 }

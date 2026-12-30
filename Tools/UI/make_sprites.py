@@ -41,3 +41,44 @@ mk('ic_up',lambda d:(P(d,[(128,34),(214,130),(42,130)]),L(d,[(128,34),(214,130),
 mk('ic_run',lambda d:(C(d,152,44,26),L(d,[(138,88),(112,148)],38),L(d,[(114,150),(152,178),(142,228)],24),L(d,[(110,150),(88,192),(38,196)],24),L(d,[(140,90),(178,122),(212,108)],18),L(d,[(132,88),(84,96),(66,134)],18)))
 mk('ic_trophy',lambda d:(P(d,[(70,36),(186,36),(178,112),(150,146),(106,146),(78,112)]),A(d,70,78,36,90,270,16),A(d,186,78,36,-90,90,16),R(d,116,140,140,188,2),R(d,74,186,182,222,12)))
 mk('ic_retry',lambda d:(A(d,128,134,78,-40,240,28),P(d,[(170,30),(222,102),(140,108)])))
+
+# ---- premium glass kit: nine-slice frames and extra icons ----
+def frame(d): R(d,2,2,126,126,34); R(d,7,7,121,121,29,0)
+mk('ui_frame',frame,128,128)
+def halo():
+    m=Image.new('L',(192*K,192*K),0); R(ImageDraw.Draw(m),30,30,162,162,36); m=m.filter(ImageFilter.GaussianBlur(11*K)); ImageDraw.Draw(m).rounded_rectangle(s(36,36,156,156),30*K,fill=0); m=m.resize((192,192),Image.LANCZOS); im=Image.new('RGBA',(192,192),(255,255,255,0)); im.putalpha(m); im.save(f'{O}/ui_halo.png')
+halo()
+def grad(name,w,h,r,f):
+    """Rounded plate whose opacity changes from top to bottom."""
+    m=Image.new('L',(w*K,h*K),0); R(ImageDraw.Draw(m),1,1,w-1,h-1,r); g=Image.new('L',(1,h*K)); [g.putpixel((0,y),int(255*max(0,min(1,f(y/(h*K)))))) for y in range(h*K)]
+    from PIL import ImageChops
+    m=ImageChops.multiply(m,g.resize((w*K,h*K))).resize((w,h),Image.LANCZOS); im=Image.new('RGBA',(w,h),(255,255,255,0)); im.putalpha(m); im.save(f'{O}/{name}.png')
+grad('ui_gloss',128,128,44,lambda y:.42*(1-y/.5) if y<.5 else 0); grad('ui_fade',64,64,1,lambda y:y); grad('ui_shade',128,128,44,lambda y:max(0,(y-.45)/.55)*.55)
+mk('ic_gem',lambda d:(P(d,[(70,40),(186,40),(236,104),(128,226),(20,104)]),L(d,[(24,104),(232,104)],9,0),L(d,[(72,44),(96,104),(128,220),(160,104),(184,44)],8,0),L(d,[(96,104),(128,44),(160,104)],8,0)))
+SH=[(128,22),(214,54),(214,128),(184,188),(128,234),(72,188),(42,128),(42,54)]
+mk('ic_shield',lambda d:(P(d,SH),P(d,[(128+(x-128)*.76,126+(y-126)*.76) for x,y in SH],0),P(d,[(128+(x-128)*.56,126+(y-126)*.56) for x,y in SH])))
+mk('ic_bolt',lambda d:(P(d,[(150,18),(54,146),(116,146),(98,238),(204,104),(138,104)]),L(d,[(150,18),(54,146),(116,146),(98,238),(204,104),(138,104),(150,18)],8)))
+mk('ic_globe',lambda d:(C(d,128,128,104),C(d,128,128,88,0),d.ellipse(s(82,26,174,230),outline=255,width=13*K),R(d,30,121,226,135,1),R(d,48,72,208,84,1),R(d,48,172,208,184,1)))
+mk('ic_shirt',lambda d:(P(d,[(86,40),(170,40),(238,84),(208,130),(182,116),(182,220),(74,220),(74,116),(48,130),(18,84)]),C(d,128,34,30,0)))
+mk('ic_trail',lambda d:[(C(d,x,y,r),C(d,x,y,r-12,0),C(d,x-r*.35,y-r*.35,r*.18)) for x,y,r in((178,82,58),(82,136,42),(150,196,34))]+[C(d,52,214,16),C(d,72,60,14)])
+mk('ic_bag',lambda d:(A(d,128,78,40,180,360,16),R(d,42,74,214,226,38),R(d,74,134,182,198,16,0),R(d,84,144,172,188,10),R(d,60,108,196,118,3,0)))
+mk('ic_calendar',lambda d:(R(d,34,46,222,224,24),R(d,52,98,204,206,10,0),[R(d,x,24,x+18,72,8) for x in(74,164)],[R(d,66+i*46,114+j*46,98+i*46,146+j*46,7) for i in range(3) for j in range(2)]))
+mk('ic_crown',lambda d:(P(d,[(30,76),(84,126),(128,42),(172,126),(226,76),(204,196),(52,196)]),R(d,52,204,204,226,8),C(d,30,70,14),C(d,226,70,14),C(d,128,38,16)))
+mk('ic_info',lambda d:(C(d,128,128,108),C(d,128,72,17,0),R(d,112,104,144,196,12,0)))
+mk('ic_bundle',lambda d:(P(d,[(128,24),(224,72),(128,120),(32,72)]),P(d,[(28,86),(120,132),(120,236),(28,188)]),P(d,[(228,86),(136,132),(136,236),(228,188)])))
+mk('ic_user',lambda d:(C(d,128,84,50),d.pieslice(s(40,146,216,322),180,360,fill=255)))
+mk('ic_back',lambda d:L(d,[(162,46),(80,128),(162,210)],34)); mk('ic_plus',lambda d:(R(d,108,40,148,216,14),R(d,40,108,216,148,14)))
+mk('ic_vibrate',lambda d:(R(d,86,34,170,222,20),R(d,100,58,156,184,4,0),[L(d,[(x,86),(x,170)],14) for x in(58,198)],[L(d,[(x,106),(x,150)],14) for x in(28,228)]))
+mk('ic_motion',lambda d:(C(d,176,128,52),L(d,[(28,88),(112,88)],16),L(d,[(12,128),(104,128)],16),L(d,[(28,168),(112,168)],16)))
+mk('ic_quality',lambda d:[R(d,36+i*50,176-i*46,72+i*50,220,8) for i in range(4)])
+mk('ic_clock',lambda d:(C(d,128,128,106),C(d,128,128,86,0),L(d,[(128,72),(128,130),(168,156)],18)))
+mk('ic_range',lambda d:(C(d,128,128,22),A(d,128,128,56,0,360,14),A(d,128,128,100,0,360,14)))
+def caustics(n=512,cells=9):
+    """Seamless light network of a water surface."""
+    import numpy as np
+    rg=np.random.default_rng(3); y,x=np.mgrid[0:n,0:n]/n; p=(np.stack(np.meshgrid(range(cells),range(cells)),-1).reshape(-1,2)+rg.uniform(.1,.9,(cells*cells,2)))/cells
+    x=x+.018*np.sin(2*np.pi*(y*3+.2)); y=y+.018*np.sin(2*np.pi*(x*2)); d1=np.full((n,n),9.); d2=d1.copy()
+    for a,b in p: dx=np.abs(x-a)%1; dy=np.abs(y-b)%1; d=np.hypot(np.minimum(dx,1-dx),np.minimum(dy,1-dy)); d2=np.where(d<d1,d1,np.minimum(d2,d)); d1=np.minimum(d1,d)
+    e=(d2-d1)*cells; v=np.clip(np.exp(-e*7)*1.05+.12*np.exp(-e*1.6),0,1); im=Image.fromarray((v*255).astype('uint8')); im=im.filter(ImageFilter.GaussianBlur(.8)); im.save(f'{O}/../../Art/CR_Caustics.png')
+caustics()
+mk('fx_bubble',lambda d:(C(d,128,128,120,150),C(d,128,128,106,34),A(d,128,128,86,190,262,16,255),C(d,84,84,9)))

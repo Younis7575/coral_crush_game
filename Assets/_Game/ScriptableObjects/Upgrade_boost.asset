@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fda01d06fda943b893a282c43bc74d6, type: 3}
+  m_Name: Upgrade_boost
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.UpgradeData
+  id: boost
+  displayName: Boost
+  description: Boost lasts longer
+  icon: ic_bolt
+  color: {r: 1, g: 0.56078434, b: 0.16470589, a: 1}
+  unit: s
+  values:
+  - 3
+  - 3.5
+  - 4
+  - 4.5
+  - 5
+  - 5.5
+  - 6
+  costs: 900100008403000008070000ac0d000064190000f82a0000

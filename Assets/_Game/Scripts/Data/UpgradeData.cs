@@ -2,25 +2,28 @@ using UnityEngine;
 
 namespace EndlessRunner
 {
-    /// <summary>Six level upgrade track for one power-up.</summary>
+    /// <summary>Permanent upgrade track.</summary>
     [CreateAssetMenu(menuName = "Coral Rush/Upgrade")]
     public sealed class UpgradeData : ScriptableObject
     {
-        /// <summary>Highest purchasable level.</summary>
+        /// <summary>Highest level any track may have.</summary>
         public const int MaxLevel = 6;
-        public PowerUpType type;
+        public string id;
         public string displayName;
-        [TextArea] public string description;
-        public Sprite icon;
+        public string description;
+        public string icon;
         public Color color = Color.white;
-        [Tooltip("Active seconds at level 0 to 6.")]
-        public float[] durations = { 8f, 10f, 12f, 14f, 17f, 20f, 24f };
-        [Tooltip("Price of level 1 to 6.")]
+        [Tooltip("Shown after the value, for example s or m.")]
+        public string unit = "s";
+        [Tooltip("Effect at level 0 and at each level after it.")]
+        public float[] values = { 8f, 10f, 12f, 14f, 17f, 20f, 24f };
+        [Tooltip("Coin price of each level.")]
         public int[] costs = { 400, 900, 1800, 3500, 6500, 11000 };
 
-        /// <summary>Seconds the power-up lasts at <paramref name="level"/>.</summary>
-        public float Duration(int level) => durations[Mathf.Clamp(level, 0, durations.Length - 1)];
+        /// <summary>Levels that can be bought.</summary>
+        public int Levels => Mathf.Min(MaxLevel, Mathf.Min(costs.Length, values.Length - 1));
+        public float Value(int level) => values[Mathf.Clamp(level, 0, values.Length - 1)];
         /// <summary>Price for moving up from <paramref name="level"/>, or -1 when maxed.</summary>
-        public int CostFrom(int level) => level < 0 || level >= Mathf.Min(MaxLevel, costs.Length) ? -1 : costs[level];
+        public int CostFrom(int level) => level < 0 || level >= Levels ? -1 : costs[level];
     }
 }

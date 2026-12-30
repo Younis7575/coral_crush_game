@@ -10,14 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2fda01d06fda943b893a282c43bc74d6, type: 3}
-  m_Name: Upgrade_Jetpack
+  m_Name: Upgrade_jetpack
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.UpgradeData
-  type: 1
+  id: jetpack
   displayName: Jetpack
-  description: Fly over traffic
-  icon: {fileID: 0}
+  description: Jetpack flies longer
+  icon: ic_jet
   color: {r: 0.13725491, g: 0.76862746, b: 0.72156864, a: 1}
-  durations:
+  unit: s
+  values:
   - 6
   - 7
   - 8

@@ -15,5 +15,8 @@ MonoBehaviour:
   id: a_jump
   description: Jump {0} times in total
   stat: 1
+  period: 2
   target: 1000
   reward: 1500
+  gems: 10
+  xp: 200

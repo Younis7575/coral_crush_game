@@ -7,18 +7,31 @@ namespace EndlessRunner
     public sealed class GameCatalog : ScriptableObject
     {
         public GameplayConfig gameplay;
+        public EconomyConfig economy;
         public CharacterData[] characters;
+        public SkinData[] skins;
+        public TrailData[] trails;
         public HoverboardData[] boards;
+        public ConsumableData[] consumables;
+        public BundleData[] bundles;
         public UpgradeData[] upgrades;
+        [Tooltip("Worlds in unlock order.")]
         public ThemeConfig[] themes;
+        [Tooltip("Pool of daily and weekly missions.")]
         public MissionData[] missions;
         public MissionData[] achievements;
-        public int[] dailyRewards = { 100, 200, 300, 450, 600, 800, 1500 };
-        public int reviveTokenPrice = 900;
-        public int boardChargePrice = 300;
 
-        public UpgradeData Upgrade(PowerUpType t) { foreach (var u in upgrades) if (u != null && u.type == t) return u; return null; }
-        public CharacterData Character(string id) { foreach (var c in characters) if (c != null && c.id == id) return c; return characters[0]; }
-        public HoverboardData Board(string id) { foreach (var b in boards) if (b != null && b.id == id) return b; return boards[0]; }
+        public UpgradeData Upgrade(string id) { if (upgrades != null) foreach (var u in upgrades) if (u != null && u.id == id) return u; return null; }
+        public ConsumableData Consumable(string id) => Find(consumables, id);
+        // A profile may name an item that a later version removed: the first entry is always safe to show.
+        public CharacterData Character(string id) => Find(characters, id) ?? characters[0];
+        public HoverboardData Board(string id) => Find(boards, id) ?? boards[0];
+        public SkinData Skin(string id) => Find(skins, id) ?? skins[0];
+        public TrailData Trail(string id) => Find(trails, id) ?? trails[0];
+        public int WorldIndex(string id) { for (int i = 0; i < themes.Length; i++) if (themes[i].id == id) return i; return 0; }
+        /// <summary>A character, board, skin or trail by id, or null.</summary>
+        public ShopItem Unique(string id) { ShopItem i = Find(characters, id); if (i == null) i = Find(boards, id); if (i == null) i = Find(skins, id); if (i == null) i = Find(trails, id); return i; }
+        // Returns a true null, so that the ?? operator above works with Unity objects.
+        private static T Find<T>(T[] list, string id) where T : ShopItem { if (list != null) foreach (var x in list) if (x != null && x.id == id) return x; return null; }
     }
 }

@@ -11,7 +11,7 @@ namespace EndlessRunner
 
         public event Action Crashed;
         public event Action Stumbled;
-        /// <summary>A front hit absorbed by the hoverboard.</summary>
+        /// <summary>A hit absorbed by the hoverboard or the shield.</summary>
         public event Action ShieldHit;
 
         /// <summary>Checks the player's current box.</summary>

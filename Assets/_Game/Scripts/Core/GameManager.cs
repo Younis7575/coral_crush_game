@@ -14,31 +14,37 @@ namespace EndlessRunner
         [SerializeField] private ChaserController chaser;
         [SerializeField] private CameraRig cameraRig;
         [SerializeField] private ThemeDirector themes;
+        [SerializeField] private AmbientLife life;
         [SerializeField] private VfxManager vfx;
         [SerializeField] private AudioManager audioManager;
         [SerializeField] private QualityManager quality;
-        private const float CrashDelay = 1.3f, MaxStep = 1f / 20f;
-        private float crashTimer, coinPitchTimer; private int reported, coinPitch, themeIndex;
+        private const float CrashDelay = 1.3f, MaxStep = 1f / 20f, HeadStartWindow = 5f;
+        private float crashTimer, coinPitchTimer, headStartTimer; private int reported, cleanFrom, coinPitch, themeIndex, bestBefore; private string runId, runStarted; private bool runStarting;
         private CollisionHandler collisions;
 
         public GameCatalog Catalog => catalog;
-        public SaveSystem Save { get; private set; }
+        public PlayerStore Store { get; private set; }
+        public EconomyService Economy { get; private set; }
         public SpeedManager Speed { get; private set; }
         public ScoreManager Score { get; private set; }
         public MissionManager Missions { get; private set; }
         public PowerUpManager PowerUps { get; private set; }
-        public ShopManager Shop { get; private set; }
         public PlayerController Player => player;
         public CameraRig View => cameraRig;
         public TrackSpawner Track => track;
         public AudioManager Audio => audioManager;
+        public ThemeConfig World => themes.Current;
         public GameState State { get; private set; } = GameState.Menu;
         public bool NewBest { get; private set; }
         public int RevivesUsed { get; private set; }
         /// <summary>Tokens needed for the next revive. Doubles within a run.</summary>
         public int ReviveCost => 1 << Mathf.Min(RevivesUsed, 6);
-        public bool CanRevive => State == GameState.GameOver && Save.Data.reviveTokens >= ReviveCost;
-        /// <summary>Overrides the profile path. Set before the scene loads; used by tests.</summary>
+        public bool CanRevive => State == GameState.GameOver && Store.Quantity(ItemId.Revive) >= ReviveCost;
+        /// <summary>True during the first seconds of a run while a head start can still be used.</summary>
+        public bool HeadStartOffered => State == GameState.Running && headStartTimer > 0f && Store.Quantity(ItemId.HeadStart) > 0;
+        /// <summary>Experience that this run is worth so far.</summary>
+        public int RunXp => catalog.economy.RunXp(Score.Distance, Score.Coins, Score.Gems);
+        /// <summary>Overrides the database path. Set before the scene loads; used by tests.</summary>
         public static string SavePathOverride { get; set; }
         /// <summary>Fixes the track seed when not null; used by tests.</summary>
         public static int? SeedOverride { get; set; }
@@ -48,9 +54,9 @@ namespace EndlessRunner
 
         private void Awake()
         {
-            Save = new SaveSystem(SavePathOverride); Speed = new SpeedManager(catalog.gameplay); Score = new ScoreManager();
-            Missions = new MissionManager(catalog, Save); PowerUps = new PowerUpManager(catalog, Save); Shop = new ShopManager(catalog, Save);
-            track.Initialize(catalog); player.Initialize(catalog.gameplay, track.Field);
+            Store = new PlayerStore(catalog.economy, SavePathOverride); Economy = new EconomyService(catalog, Store); Speed = new SpeedManager(catalog.gameplay); Score = new ScoreManager(catalog.economy);
+            Missions = new MissionManager(catalog, Store); PowerUps = new PowerUpManager(catalog, Economy, Store);
+            track.Initialize(catalog); life.Initialize(catalog); player.Initialize(catalog.gameplay, track.Field);
             collisions = new CollisionHandler(track.Field, player.Motor, catalog.gameplay);
             Wire();
         }
@@ -64,16 +70,16 @@ namespace EndlessRunner
             m.Jumped += () => { audioManager.Play(SoundId.Jump); Missions.Report(StatType.Jumps, 1); };
             m.Landed += v => { audioManager.Play(SoundId.Land); vfx.Play(VfxId.Land, player.transform.position); if (v > 18f) cameraRig.Shake(0.25f); };
             m.SlideStarted += r => { audioManager.Play(SoundId.Slide); Missions.Report(StatType.Slides, 1); };
-            m.LaneChanged += d => audioManager.Play(SoundId.LaneChange);
+            m.LaneChanged += d => { audioManager.Play(SoundId.LaneChange); Missions.Report(StatType.LaneSwitches, 1); };
             player.FootDown += () => { audioManager.Play(SoundId.Footstep); vfx.Play(VfxId.Step, player.transform.position); };
-            track.Coins.Collected += OnCoin; track.PickupCollected += OnPickup;
-            collisions.Crashed += Crash; collisions.Stumbled += OnStumble;
-            collisions.ShieldHit += () => { vfx.Play(VfxId.BoardBreak, player.transform.position + Vector3.up * 0.4f); audioManager.Play(SoundId.BoardBreak); cameraRig.Shake(0.7f); PowerUps.BreakBoard(); };
+            track.Coins.Collected += OnCollect; track.PickupCollected += OnPickup;
+            collisions.Crashed += Crash; collisions.Stumbled += OnStumble; collisions.ShieldHit += OnShieldHit;
             PowerUps.Activated += OnPowerUp; PowerUps.Expired += OnPowerUpEnd;
-            PowerUps.BoardChanged += on => { player.SetOnBoard(on); vfx.SetBoardTrail(on, catalog.Board(Save.Data.board).trail); };
-            Missions.MissionCompleted += _ => Celebrate(); Missions.AchievementCompleted += _ => Celebrate();
+            PowerUps.BoardChanged += on => { player.SetOnBoard(on); vfx.SetBoardTrail(on, catalog.Board(Store.Equipped(Slots.Board)).trail); };
+            Missions.Completed += _ => Celebrate(); Store.LevelUp += _ => { audioManager.Play(SoundId.LevelUp); vfx.Play(VfxId.Celebrate, player.transform.position + Vector3.up * 2f); };
             Score.ComboReached += _ => audioManager.Play(SoundId.Combo);
-            Shop.Purchased += ok => audioManager.Play(ok ? SoundId.Purchase : SoundId.Denied); Shop.SelectionChanged += RefreshLoadout;
+            Economy.Purchased += (_, r) => { audioManager.Play(r == PurchaseResult.Success ? SoundId.Purchase : SoundId.Denied); if (r == PurchaseResult.Success) Haptics.Pulse(20, 90); };
+            Economy.SelectionChanged += RefreshLoadout;
         }
 
         private void Update()
@@ -88,62 +94,91 @@ namespace EndlessRunner
                     if ((crashTimer -= dt) <= 0f) EndRun(); break;
                 case GameState.GameOver: chaser.Tick(player.Motor, dt); cameraRig.TickRun(player.Motor, 0f, true, dt); break;
             }
-            themes.Tick(dt);
+            themes.Tick(player.Motor.Z, dt); life.Tick(player.Motor.Z, dt);
         }
 
         private void TickRun(float dt)
         {
             var m = player.Motor;
-            Speed.Tick(dt); float speed = Speed.Speed * (m.Flying ? 1.35f : 1f);
-            player.Tick(dt, speed); PowerUps.Tick(dt); collisions.Tick(PowerUps.Invulnerable, PowerUps.BoardActive);
+            Speed.Tick(dt); float speed = Speed.Speed * PowerUps.SpeedFactor; if (headStartTimer > 0f) headStartTimer -= dt;
+            player.Tick(dt, speed); PowerUps.Tick(dt); collisions.Tick(PowerUps.Invulnerable, PowerUps.Protected);
             if (State != GameState.Running) return;
-            track.Tick(m, PowerUps.IsActive(PowerUpType.CoinMagnet), speed, Speed.Difficulty, dt);
-            Score.Tick(m.Z, dt); int whole = (int)m.Z; if (whole > reported) { Missions.Report(StatType.Distance, whole - reported); reported = whole; }
+            track.Tick(m, PowerUps.IsActive(PowerUpType.CoinMagnet) ? PowerUps.MagnetRange : 0f, speed, Speed.Difficulty, dt);
+            Score.Tick(m.Z, dt); int whole = (int)m.Z; if (whole > reported) { Missions.Report(StatType.Distance, whole - reported); Missions.Report(StatType.CleanDistance, whole - cleanFrom); reported = whole; }
             if (coinPitchTimer > 0f && (coinPitchTimer -= dt) <= 0f) coinPitch = 0;
-            int theme = track.ThemeAt(m.Z + 30f); if (theme != themeIndex) { themeIndex = theme; themes.Set(catalog.themes[theme], false); }
-            chaser.Tick(m, dt); cameraRig.TickRun(m, Speed.Difficulty, false, dt); vfx.SetSpeedLines(speed > 19f);
+            int theme = track.ThemeAt(m.Z + 30f); if (theme != themeIndex) EnterWorld(theme, false);
+            chaser.Tick(m, dt); cameraRig.TickRun(m, PowerUps.IsActive(PowerUpType.Boost) ? 1f : Speed.Difficulty, false, dt); vfx.SetSpeedLines(speed > 19f);
         }
 
         /// <summary>Begins a new run from the menu or the game over screen.</summary>
         public void StartRun()
         {
-            Time.timeScale = 1f; PowerUps.Clear(); OnRunCleared(); Speed.Reset(); Missions.TryAdvanceSet(); Score.Reset(Missions.Multiplier); player.ResetRun();
-            RevivesUsed = 0; NewBest = false; reported = 0; coinPitch = 0; themeIndex = 0;
-            track.ResetTrack(SeedOverride ?? Environment.TickCount); themes.Set(catalog.themes[0], true); chaser.ResetChase(catalog.gameplay.stumbleWindow);
-            player.Visual?.OnRun(); cameraRig.Snap(player.Motor); cameraRig.BeginBlend(); audioManager.Duck(false); audioManager.PlayMusic(true);
+            Time.timeScale = 1f; Missions.Roll(); PowerUps.Clear(); OnRunCleared(); Speed.Reset(); Score.Reset(Missions.Multiplier); player.ResetRun();
+            RevivesUsed = 0; NewBest = false; reported = cleanFrom = 0; coinPitch = 0; bestBefore = Store.BestScore; runId = Guid.NewGuid().ToString("N"); runStarted = GameDatabase.Now;
+            var route = Route(); track.SetRoute(route); track.ResetTrack(SeedOverride ?? Environment.TickCount); runStarting = true; EnterWorld(route[0], true); runStarting = false; life.Restart(0f, false); chaser.ResetChase(catalog.gameplay.stumbleWindow);
+            player.Visual?.OnRun(); cameraRig.Snap(player.Motor); cameraRig.BeginBlend(); audioManager.Duck(false); vfx.SetRunning(true);
             Missions.Report(StatType.Runs, 1); SetState(GameState.Running);
+            float boost = Economy.Value(UpgradeId.StartBoost, 0f); if (boost > 0f) PowerUps.Activate(PowerUpType.Boost, boost); headStartTimer = HeadStartWindow;
         }
 
-        public void Pause() { if (State != GameState.Running) return; Time.timeScale = 0f; audioManager.Duck(true); Save.Save(); SetState(GameState.Paused); }
+        /// <summary>The selected world first, then the other unlocked worlds in order.</summary>
+        private int[] Route()
+        {
+            int first = catalog.WorldIndex(Store.Equipped(Slots.World)); if (!Economy.IsUnlocked(catalog.themes[first])) first = 0; var r = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < catalog.themes.Length; i++) { int w = (first + i) % catalog.themes.Length; if (Economy.IsUnlocked(catalog.themes[w])) r.Add(w); } return r.ToArray();
+        }
+        private void EnterWorld(int index, bool instant) { themeIndex = index; var w = catalog.themes[index]; themes.MenuLight = State == GameState.Menu && !runStarting; themes.Set(w, instant); life.SetTheme(w); audioManager.PlayMusic(State == GameState.Menu && !instant ? null : w.music); }
+
+        public void Pause() { if (State != GameState.Running) return; Time.timeScale = 0f; audioManager.Duck(true); BankRun(); SetState(GameState.Paused); }
         public void Resume() { if (State != GameState.Paused) return; Time.timeScale = 1f; audioManager.Duck(false); SetState(GameState.Running); }
 
         /// <summary>Spends tokens and continues from the crash position.</summary>
         public bool Revive()
         {
-            if (!CanRevive) { audioManager.Play(SoundId.Denied); return false; }
-            Save.Data.reviveTokens -= ReviveCost; RevivesUsed++; Save.Save();
-            track.Field.IgnoreNear(player.Motor.Z, 5f, 14f); PowerUps.GrantInvulnerability(catalog.gameplay.reviveInvulnerability); Speed.EaseAfterRevive(); chaser.Release();
+            if (!CanRevive || !Store.Consume(ItemId.Revive, ReviveCost)) { audioManager.Play(SoundId.Denied); return false; }
+            RevivesUsed++; cleanFrom = reported;
+            track.Field.IgnoreNear(player.Motor.Z, 5f, 14f); PowerUps.GrantInvulnerability(catalog.gameplay.reviveInvulnerability); Speed.EaseAfterRevive(); chaser.Release(); vfx.SetRunning(true);
             player.Visual?.OnRun(); vfx.Play(VfxId.PowerUp, player.transform.position + Vector3.up); audioManager.Play(SoundId.PowerUp); audioManager.Duck(false); cameraRig.BeginBlend(); SetState(GameState.Running); return true;
         }
 
-        /// <summary>Leaves the run. Coins collected so far are kept.</summary>
-        public void ToMenu()
-        {
-            if (State == GameState.Paused) BankRun();
-            Time.timeScale = 1f; EnterMenu();
-        }
+        /// <summary>Leaves the run. Coins and gems collected so far are kept.</summary>
+        public void ToMenu() { if (State == GameState.Paused) BankRun(); Time.timeScale = 1f; EnterMenu(); }
 
-        public void ApplySettings() { audioManager.Apply(Save.Data); quality.Apply((QualityTier)Save.Data.quality); }
-        public void RefreshLoadout() { player.SetCharacter(catalog.Character(Save.Data.character)); player.SetBoardModel(catalog.Board(Save.Data.board)); }
+        /// <summary>Applies settings from the profile to sound, picture and vibration.</summary>
+        public void ApplySettings()
+        {
+            audioManager.Apply(Store.GetFloat("music", 0.7f), Store.GetFloat("sfx", 1f), Store.GetBool("muted", false)); quality.Apply((QualityTier)Mathf.Clamp(Store.GetInt("quality", 1), 0, 2));
+            Haptics.Enabled = Store.GetBool("haptics", true); bool calm = Store.GetBool("reduced_motion", false); cameraRig.ReducedMotion = calm; vfx.SetReducedMotion(calm);
+        }
+        /// <summary>Shows the equipped character, outfit, board and trail.</summary>
+        public void RefreshLoadout() { player.SetCharacter(catalog.Character(Store.Equipped(Slots.Character))); player.SetSkin(catalog.Skin(Store.Equipped(Slots.Skin))); player.SetBoardModel(catalog.Board(Store.Equipped(Slots.Board))); vfx.SetTrail(catalog.Trail(Store.Equipped(Slots.Trail))); }
+
+        /// <summary>Shows an item on the menu runner without equipping it.</summary>
+        public void Preview(ShopItem i)
+        {
+            if (State != GameState.Menu) return; player.PoseOnBoard(i is HoverboardData); vfx.SetRunning(i is TrailData);
+            if (i is CharacterData c) player.SetCharacter(c); else if (i is SkinData s) player.SetSkin(s); else if (i is HoverboardData b) player.SetBoardModel(b); else if (i is TrailData t) vfx.SetTrail(t);
+        }
+        /// <summary>Returns to the equipped look.</summary>
+        public void EndPreview() { RefreshLoadout(); if (State != GameState.Menu) return; player.PoseOnBoard(false); player.FaceFront(); vfx.SetRunning(false); }
+
+        /// <summary>Shows the selected world behind the menu.</summary>
+        public void PreviewWorld()
+        {
+            if (State != GameState.Menu) return; int w = catalog.WorldIndex(Store.Equipped(Slots.World)); if (!Economy.IsUnlocked(catalog.themes[w])) w = 0;
+            track.SetRoute(new[] { w }); track.ResetTrack(7); themeIndex = w; themes.Set(catalog.themes[w], true); life.SetTheme(catalog.themes[w]); life.Restart(0f, true);
+        }
 
         private void EnterMenu()
         {
-            PowerUps.Clear(); OnRunCleared(); player.ResetRun(); track.ResetTrack(7); themeIndex = 0; themes.Set(catalog.themes[0], true); chaser.gameObject.SetActive(false);
-            player.Visual?.OnIdle(); cameraRig.BeginBlend(); audioManager.Duck(false); audioManager.PlayMusic(false); SetState(GameState.Menu);
+            PowerUps.Clear(); OnRunCleared(); player.ResetRun(); chaser.gameObject.SetActive(false); State = GameState.Menu; Missions.Roll(); themes.MenuLight = true; PreviewWorld();
+            player.Visual?.OnIdle(); cameraRig.BeginBlend(); audioManager.Duck(false); audioManager.PlayMusic(null); SetState(GameState.Menu);
         }
 
-        private void OnRunCleared() { vfx.SetJet(false); vfx.SetSpeedLines(false); vfx.SetBoardTrail(false, Color.white); }
-        private void OnBack() { if (State == GameState.Running) Pause(); else if (State == GameState.Paused) Resume(); }
+        private void OnRunCleared() { vfx.SetJet(false); vfx.SetBoost(false); vfx.SetSpeedLines(false); vfx.SetRunning(false); vfx.SetBoardTrail(false, Color.white); player.SetShield(false); }
+        /// <summary>Lets the interface close a dialog or page first. Returns true when it did.</summary>
+        public Func<bool> BackHandler { get; set; }
+        private void OnBack() { if (BackHandler != null && BackHandler()) return; if (State == GameState.Running) Pause(); else if (State == GameState.Paused) Resume(); }
         private void OnCommand(PlayerCommand c)
         {
             if (State != GameState.Running) return;
@@ -157,25 +192,24 @@ namespace EndlessRunner
             if (!PowerUps.TryBoard()) { audioManager.Play(SoundId.Denied); return; }
             audioManager.Play(SoundId.BoardOn); vfx.Play(VfxId.BoardOn, player.transform.position); Missions.Report(StatType.BoardsUsed, 1);
         }
+        /// <summary>Uses one head start for a long boost.</summary>
+        public void UseHeadStart() { if (!HeadStartOffered || !Store.Consume(ItemId.HeadStart)) return; headStartTimer = 0f; PowerUps.Activate(PowerUpType.Boost, PowerUpManager.HeadStartSeconds); }
 
-        private void OnCoin(Vector3 at)
+        private void OnCollect(Vector3 at, bool gem)
         {
-            Score.AddCoin(); Missions.Report(StatType.Coins, 1); vfx.Play(VfxId.Coin, at);
+            if (gem) { Score.AddGem(); Missions.Report(StatType.Gems, 1); vfx.Play(VfxId.Gem, at); audioManager.Play(SoundId.Gem); Haptics.Pulse(15, 80); return; }
+            Score.AddCoin(); Missions.Report(StatType.Coins, 1); Missions.Report(StatType.Combo, Score.Combo); vfx.Play(VfxId.Coin, at);
             coinPitch = Mathf.Min(coinPitch + 1, 12); coinPitchTimer = 0.6f; audioManager.Play(SoundId.Coin, 1f + coinPitch * 0.035f);
         }
 
-        private void OnPickup(PowerUpPickup p)
-        {
-            // Magnet, boots and multiplier stack; a second jetpack while flying simply extends the flight.
-            PowerUps.Activate(p.Type); Missions.Report(StatType.PowerUps, 1);
-        }
+        private void OnPickup(PowerUpPickup p) { PowerUps.Activate(p.Type); Missions.Report(StatType.PowerUps, 1); Haptics.Pulse(25, 110); }
 
         private void OnPowerUp(PowerUpType t)
         {
-            audioManager.Play(SoundId.PowerUp); vfx.Play(VfxId.PowerUp, player.transform.position + Vector3.up);
+            audioManager.Play(t == PowerUpType.Shield ? SoundId.Shield : t == PowerUpType.Boost ? SoundId.Boost : SoundId.PowerUp); vfx.Play(VfxId.PowerUp, player.transform.position + Vector3.up);
             if (t == PowerUpType.Jetpack)
             {
-                player.Motor.SetFlying(true); vfx.SetJet(true); float speed = Speed.Speed * 1.35f, z = player.Motor.Z;
+                player.Motor.SetFlying(true); float speed = Speed.Speed * PowerUpManager.JetpackSpeed, z = player.Motor.Z;
                 track.AddSkyTrail(z + speed * 0.9f, z + speed * (PowerUps.DurationOf(t) - 0.6f));
             }
             RefreshEffects();
@@ -183,43 +217,47 @@ namespace EndlessRunner
 
         private void OnPowerUpEnd(PowerUpType t)
         {
-            if (t == PowerUpType.Jetpack) { player.Motor.SetFlying(false); vfx.SetJet(false); PowerUps.GrantInvulnerability(2f); }
+            if (t == PowerUpType.Jetpack) { player.Motor.SetFlying(false); PowerUps.GrantInvulnerability(2f); }
+            if (t == PowerUpType.Boost) PowerUps.GrantInvulnerability(1.2f);
             RefreshEffects();
         }
 
         private void RefreshEffects()
         {
-            player.Motor.Boots = PowerUps.IsActive(PowerUpType.HighJumpBoots); Score.SetFactor(PowerUps.ScoreFactor);
-            player.SetAttachments(PowerUps.IsActive(PowerUpType.Jetpack), player.Motor.Boots, PowerUps.IsActive(PowerUpType.CoinMagnet));
+            bool jet = PowerUps.IsActive(PowerUpType.Jetpack); player.Motor.Boots = PowerUps.IsActive(PowerUpType.HighJumpBoots); Score.SetFactor(PowerUps.ScoreFactor);
+            player.SetAttachments(jet, player.Motor.Boots, PowerUps.IsActive(PowerUpType.CoinMagnet)); player.SetShield(PowerUps.IsActive(PowerUpType.Shield)); vfx.SetJet(jet); vfx.SetBoost(PowerUps.IsActive(PowerUpType.Boost));
+        }
+
+        private void OnShieldHit()
+        {
+            if (!PowerUps.AbsorbHit(out bool board)) return; cleanFrom = reported; cameraRig.Shake(0.7f); Haptics.Pulse(60, 200);
+            vfx.Play(board ? VfxId.BoardBreak : VfxId.ShieldBreak, player.transform.position + Vector3.up * (board ? 0.4f : 0.9f)); audioManager.Play(board ? SoundId.BoardBreak : SoundId.ShieldBreak);
         }
 
         private void OnStumble()
         {
-            audioManager.Play(SoundId.Stumble); cameraRig.Shake(0.45f); player.Visual?.OnStumble(); Speed.Stumble();
-            if (PowerUps.BoardActive) return;
+            audioManager.Play(SoundId.Stumble); cameraRig.Shake(0.45f); player.Visual?.OnStumble(); Speed.Stumble(); cleanFrom = reported; Haptics.Pulse(40, 150);
             if (chaser.OnStumble()) Crash();
         }
 
         private void Crash()
         {
             if (State != GameState.Running) return;
-            crashTimer = CrashDelay; player.Visual?.OnCrash(); chaser.OnCrash(); cameraRig.Shake(1f); vfx.Play(VfxId.Crash, player.transform.position + Vector3.up * 0.8f); vfx.SetSpeedLines(false);
-            audioManager.Play(SoundId.Crash); audioManager.Duck(true); SetState(GameState.Crashed);
+            crashTimer = CrashDelay; player.Visual?.OnCrash(); chaser.OnCrash(); cameraRig.Shake(1f); vfx.Play(VfxId.Crash, player.transform.position + Vector3.up * 0.8f); vfx.SetSpeedLines(false); vfx.SetRunning(false);
+            audioManager.Play(SoundId.Crash); audioManager.Duck(true); Haptics.Pulse(110, 255); SetState(GameState.Crashed);
         }
 
-        private int bankedCoins;
         private void EndRun() { BankRun(); SetState(GameState.GameOver); }
+        /// <summary>Stores the run's totals. Safe to call often: the database only pays what is new.</summary>
         private void BankRun()
         {
-            if (RevivesUsed == 0) bankedCoins = 0;
-            Save.Data.coins += Score.Coins - bankedCoins; bankedCoins = Score.Coins;
-            if (Score.Score > Save.Data.bestScore) { Save.Data.bestScore = Score.Score; NewBest = true; }
-            Save.Data.bestDistance = Mathf.Max(Save.Data.bestDistance, (int)Score.Distance); Save.Save();
+            if (runId == null) return; Missions.Flush(); NewBest = Score.Score > bestBefore;
+            Store.BankRun(runId, Score.Score, Score.Distance, Score.Coins, Score.Gems, runStarted, themes.Current.id, out _);
         }
 
         private void Celebrate() { audioManager.Play(SoundId.Reward); vfx.Play(VfxId.Celebrate, player.transform.position + Vector3.up * 2f); }
         private void SetState(GameState s) { State = s; StateChanged?.Invoke(s); }
-        private void OnApplicationPause(bool paused) { if (!paused || Save == null) return; if (State == GameState.Running) Pause(); else Save.Save(); }
-        private void OnDestroy() => Time.timeScale = 1f;
+        private void OnApplicationPause(bool paused) { if (!paused || Store == null) return; if (State == GameState.Running) Pause(); else if (State != GameState.Menu) BankRun(); Store.Suspend(); }
+        private void OnDestroy() { Time.timeScale = 1f; Store?.Dispose(); }
     }
 }

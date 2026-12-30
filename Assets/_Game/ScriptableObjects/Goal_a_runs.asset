@@ -15,5 +15,8 @@ MonoBehaviour:
   id: a_runs
   description: Start {0} runs in total
   stat: 6
+  period: 2
   target: 100
   reward: 2000
+  gems: 15
+  xp: 300

@@ -42,6 +42,7 @@ namespace EndlessRunner
         public void OnCrash() => Play(CrashState, 0.05f, 99f);
         public void OnVictory() => Play(VictoryState, 0.1f, 1.2f);
         public void OnIdle() { hold = 0f; Play(Idle, 0.15f, 0f); }
+        public void OnBoardPose() { hold = 0f; Play(Board, 0.2f, 0f); }
         public void OnRun() { hold = 0f; current = 0; Play(Run, 0.15f, 0f); }
 
         private void Play(int state, float fade, float holdFor)

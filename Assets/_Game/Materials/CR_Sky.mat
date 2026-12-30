@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _Clouds: 0.5
     - _Stars: 0
+    - _Surface: 0.5
     m_Colors:
     - _BottomColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _HorizonColor: {r: 1, g: 0.8, b: 0.6, a: 1}

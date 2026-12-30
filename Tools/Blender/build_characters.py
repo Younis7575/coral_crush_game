@@ -3,10 +3,36 @@ Run: blender -b --factory-startup -P build_characters.py -- <out_dir> <preview_d
 import bpy, bmesh, sys, math, os
 from mathutils import Vector as V, Matrix as M, Quaternion
 OUT, PREV = sys.argv[sys.argv.index('--')+1:][:2]
-PAL = {k:i for i,k in enumerate("skinA skinB skinC skinD white black coral coralD turq turqD teal cyan gold goldD purple purpleD orange navy grey pink lime brown hairDk lips silver denim cream skinE hoodie hoodieD cargo".split())}
-HEX = "f2b48c c98256 8a5232 ffd0ae f7f5f0 1b1b26 ff6f5e d94a48 1fb5ad 12807f 0e6e80 45d6ee ffc13b dd8f1c 7a48c9 4d2a8c ff9138 22305c 8b93a7 ff7fb0 9bd84a 6b4028 2a1c26 c4534f c3cbd8 3d64a0 ffe9c9 dba17a 343743 23252e 2a2c38".split()
+PAL = {k:i for i,k in enumerate("skinA skinB skinC skinD white black coral coralD turq turqD teal cyan gold goldD purple purpleD orange navy grey pink lime brown hairDk lips silver denim cream skinE hoodie hoodieD cargo gCyan gPink gGreen gGold pearl pearlD steel steelD abyss abyssD sea seaD bronze aqua red auburn skinF".split())}
+HEX = "f2b48c c98256 8a5232 ffd0ae f7f5f0 1b1b26 ff6f5e d94a48 1fb5ad 12807f 0e6e80 45d6ee ffc13b dd8f1c 7a48c9 4d2a8c ff9138 22305c 8b93a7 ff7fb0 9bd84a 6b4028 2a1c26 c4534f c3cbd8 3d64a0 ffe9c9 dba17a 343743 23252e 2a2c38 4dfcff ff5fc0 6dffb0 ffe27a f6f0ff cbbdea 8398bb 48597f 1a2547 0f1733 2fa58a 1b6b60 b87838 8ff0e4 e0394a a3452c e6ac79".split()
 N=8
+GLOW={'gCyan':1.,'gPink':1.,'gGreen':1.,'gGold':.8}
+KEEP=set("skinA skinB skinC skinD skinE skinF white black brown hairDk auburn lips silver".split())
+# Outfits recolour the clothes by brightness; skin, hair and eyes stay. Values: dark to light, then the accent for bright saturated parts, then how much the accent glows.
+SKINS={'Midnight':(("0c1230","1b2a63","3f5fc0","b9cdff"),"7f6bff",0.),'Sunset':(("4a1530","b2334a","ff7a45","ffe0a3"),"ffc83d",0.),'Royal':(("2a0f4f","5a2aa0","9b5fe0","f3e6ff"),"ffcb45",0.),'Lumen':(("04121f","0a2b3f","10566a","9ff7ea"),"39ffd0",.85)}
+def rgb(h): return [int(h[j:j+2],16)/255 for j in (0,2,4)]
+def outfit(name):
+    """Palette and glow colours of one outfit."""
+    import colorsys
+    cols=[rgb(h) for h in HEX]; glow=[[c*GLOW.get(k,0) for c in cols[i]] for k,i in PAL.items()]
+    if name=='Original': return cols,glow
+    ramp,acc,g=SKINS[name]; ramp=[rgb(h) for h in ramp]; acc=rgb(acc)
+    for k,i in PAL.items():
+        if k in KEEP: continue
+        c=cols[i]; h,sat,v=colorsys.rgb_to_hsv(*c); l=.3*c[0]+.59*c[1]+.11*c[2]
+        if k in GLOW or (l>.5 and sat>.45): cols[i]=[x*(.75+.25*v) for x in acc]; glow[i]=[x*(1. if k in GLOW else g) for x in acc]; continue
+        t=min(.999,max(0,(l-.08)/.84))*3; a,b=ramp[int(t)],ramp[int(t)+1]; f=t-int(t); cols[i]=[x+(y-x)*f for x,y in zip(a,b)]
+    return cols,glow
+def swatches(name,cols):
+    img=bpy.data.images.new(name,128,128); px=[0,0,0,1.]*(128*128)
+    for i,c in enumerate(cols):
+        cx,cy=i%N,i//N
+        for y in range(16):
+            for x in range(16): o=((cy*16+y)*128+cx*16+x)*4; px[o:o+3]=c
+    img.pixels=px; img.filepath_raw=os.path.join(OUT,name+'.png'); img.file_format='PNG'; img.save(); return img
 def palette():
+    for k in SKINS: c,g=outfit(k); swatches('CR_Palette_'+k,c); swatches('CR_Glow_'+k,g)
+    swatches('CR_Glow',outfit('Original')[1])
     img=bpy.data.images.new("CR_Palette",128,128); px=[1.0]*(128*128*4)
     for i,h in enumerate(HEX):
         c=[int(h[j:j+2],16)/255 for j in (0,2,4)]; cx,cy=i%N,i//N
@@ -200,7 +226,72 @@ def younis(m):
             q=[(cx-sg*a*k,b) for a,b in pts]; m.tube([(x,y(x),z+b*k) for x,b in q],[t]*len(q),'white','Chest',8)
     code(.122,1.125,.022,-1,.0042); code(0,1.06,.058,1,.0085)
     m.ring((.350,-.013,.79),.036,.011,'black','LowerArmL',n=14); m.ball((.383,-.02,.792),(.009,.024,.024),'silver','LowerArmL',seg=12,rows=6)
-CH={'Younis':younis,'Zaya':zaya,'Rio':rio,'Nova':nova,'Tariq':tariq,'Koko':koko}
+def tanks(m,c,cap,glow=None):
+    for x in(1,-1): m.tube([(x*.062,.165,.92),(x*.062,.17,.94),(x*.062,.175,1.0),(x*.062,.175,1.13),(x*.062,.17,1.185),(x*.062,.165,1.205)],[.025,.05,.06,.06,.045,.02],c,'Chest',14); m.tube([(x*.062,.175,1.04),(x*.062,.175,1.065)],[.063,.063],glow or cap,'Chest',14); m.tube([(x*.062,.165,1.2),(x*.062,.165,1.24)],[.018,.018],cap,'Chest',8)
+    m.tube([(-.062,.165,1.235),(.062,.165,1.235)],[.012,.012],cap,'Chest',8)
+    for x in(1,-1): m.tube([(x*.085,.1,1.2),(x*.092,.02,1.243),(x*.1,-.08,1.205),(x*.108,-.122,1.12),(x*.115,-.112,1.02),(x*.14,-.03,.965),(x*.115,.1,.97)],[.014]*7,cap,'Chest',8)
+def mask(m,z,frame,glass,y=-.165,t=0):
+    m.ring((0,y,z),.082,.015,frame,'Head','Y',sq=(1.25,.62),n=22); m.ball((0,y+.004,z),(.098,.018,.047),glass,'Head',(t,0,0),18,6); m.ring((0,.0,z),.186,.012,frame,'Head',sq=(1,.98),a0=-35,a1=215)
+def pauldron(m,c,trim,k=1.):
+    for s,x in S.items(): m.ball((x*.2,0,1.165),(.082*k,.085*k,.07*k),c,'UpperArm'+s,(0,x*28,0),16,9,zmin=-.25); m.ring((x*.212,0,1.148),.08*k,.01,trim,'UpperArm'+s,'Z',n=16)
+def cuffs(m,c,g):
+    for s,x in S.items(): a,b=V((x*.27,0,.965)),V((x*.36,-.015,.765)); m.tube([a.lerp(b,.42),a.lerp(b,.5),a.lerp(b,.86),a.lerp(b,.92)],[.047,.06,.054,.045],c,'LowerArm'+s,12); m.tube([a.lerp(b,.62),a.lerp(b,.7)],[.0605,.0595],g,'LowerArm'+s,12)
+def shins(m,c,g):
+    for s,x in S.items(): m.tube([(x*.1,-.004,.36),(x*.1,-.006,.33),(x*.1,.002,.2),(x*.1,.006,.15)],[.052,.07,.063,.05],c,'LowerLeg'+s,12); m.tube([(x*.1,-.002,.27),(x*.1,0,.245)],[.0695,.068],g,'LowerLeg'+s,12); m.ball((x*.1,-.045,.415),(.045,.035,.045),c,'LowerLeg'+s,seg=10,rows=6)
+def fin(m,pts,r,c,b): m.tube(pts,r,c,b,8)
+def explorer(m):
+    """Coral Explorer: reef guide with mask, snorkel and yellow tanks."""
+    body(m,'skinF','coral','gold','turqD','turq','gold','white','short',False,1.04,1.04,'goldD'); head(m,'skinF','sea','auburn',False,True); hairshell(m,'auburn',2)
+    import random; r=random.Random(9)
+    for i in range(24): a=r.uniform(.1,math.pi-.1); e=r.uniform(.35,1.4); d=V((math.cos(e)*math.cos(a),math.cos(e)*math.sin(a)*.95,math.sin(e))); q=V((0,.02,1.49))+d*.185; m.tube([q,q+d*.03+V((.015,-.01,.01)),q+d*.05+V((.035,-.02,.0))],[.042,.03,.005],'auburn','Head',7)
+    for x in(-.1,-.045,.015,.075,.12): m.tube([(x,-.06,1.655),(x+.012,-.13,1.625),(x+.03,-.168,1.575)],[.035,.034,.006],'auburn','Head',8)
+    mask(m,1.612,'turq','cyan',-.158); m.tube([(-.19,-.03,1.45),(-.2,-.02,1.56),(-.2,.0,1.7),(-.19,.03,1.76)],[.015]*4,'gold','Head',9); m.tube([(-.192,.024,1.745),(-.186,.034,1.785)],[.019,.019],'coral','Head',9)
+    tanks(m,'gold','turqD'); m.tube([(0,-.118,1.1),(0,-.128,1.1)],[.034,.034],'goldD','Chest',14); m.tube([(0,-.128,1.1),(0,-.132,1.1)],[.025,.025],'white','Chest',14); m.tube([(-.01,-.134,1.088),(.01,-.134,1.112)],[.004,.004],'red','Chest',6)
+    cuffs(m,'turqD','gold')
+def neon(m):
+    """Neon Diver: night suit with light lines and a halo visor."""
+    body(m,'skinA','abyss','gCyan','abyss','gPink','abyssD','gCyan','long',False,.98,1.0,'gPink'); head(m,'skinA','cyan','purpleD'); hairshell(m,'abyssD',-2,1.06)
+    m.ball((0,.05,1.43),(.182,.155,.13),'abyssD','Head',seg=20); m.ring((0,-.07,1.475),.158,.014,'gCyan','Head','Y',sq=(1,1.05),n=30); m.tube([(0,-.12,1.655),(0,-.02,1.695),(0,.1,1.67),(0,.19,1.56),(0,.2,1.45)],[.016,.02,.022,.02,.008],'gPink','Head',8)
+    for x in(1,-1): m.tube([(x*.18,.005,1.465),(x*.222,.005,1.465)],[.056,.046],'purpleD','Head',16); m.tube([(x*.22,.005,1.465),(x*.23,.005,1.465)],[.034,.03],'gPink','Head',16); m.tube([(x*.05,-.112,1.2),(x*.08,-.122,1.1),(x*.04,-.118,.98)],[.007]*3,'gCyan','Chest',7)
+    for s,x in S.items(): m.tube([(x*.17,-.01,.7),(x*.166,-.005,.6),(x*.16,-.005,.5)],[.008]*3,'gCyan','UpperLeg'+s,7); m.tube([(x*.156,.0,.38),(x*.15,.0,.28),(x*.147,.004,.2)],[.008]*3,'gPink','LowerLeg'+s,7)
+    m.ball((0,-.118,1.09),(.03,.012,.03),'gCyan','Chest',seg=14,rows=7); tanks(m,'purpleD','abyssD','gCyan'); cuffs(m,'purpleD','gPink')
+def ninja(m):
+    """Aqua Ninja: hooded current runner with twin wave blades."""
+    body(m,'skinB','turqD','aqua','navy','aqua','turqD','aqua','long',False,1.14,1.0,'aqua'); head(m,'skinB','cyan','hairDk',False); hairshell(m,'turqD',6,1.07); m.ball((0,.045,1.43),(.186,.16,.14),'turqD','Head',seg=20)
+    m.ball((0,-.03,1.385),(.166,.152,.09),'navy','Head',seg=22,rows=12); m.ring((0,-.002,1.56),.193,.02,'aqua','Head',sq=(1,1.0)); m.tube([(0,-.196,1.56),(0,-.208,1.56)],[.032,.026],'gCyan','Head',12)
+    for x,l in((.03,.22),(-.02,.17)): m.tube([(x,.19,1.55),(x*2,.26,1.52),(x*3,.3+l*.3,1.45),(x*4,.3+l*.5,1.36)],[.018,.026,.022,.004],'aqua','Head',8)
+    m.ring((0,.0,1.255),.105,.034,'aqua','Chest'); m.tube([(.03,.1,1.24),(.05,.19,1.16),(.06,.22,1.02)],[.03,.03,.006],'aqua','Chest',8)
+    for x in(1,-1): a,b=V((x*.14,.15,.9)),V((-x*.16,.17,1.3)); m.tube([a,a.lerp(b,.68)],[.018,.02],'navy','Chest',8); m.tube([a.lerp(b,.7),a.lerp(b,.73)],[.034,.034],'gold','Chest',10); m.tube([a.lerp(b,.73),b],[.014,.016],'gCyan','Chest',8); m.tube([(x*.11,-.118,1.19),(-x*.06,-.126,.98)],[.012,.012],'aqua','Chest',8)
+    cuffs(m,'navy','gCyan'); shins(m,'turqD','aqua')
+def guardian(m):
+    """Ocean Guardian: keeper of the sunken city with coral crown and trident."""
+    body(m,'skinC','sea','gold','seaD','gold','gold','seaD','short',False,1.02,1.04,'gold'); head(m,'skinC','gGreen','hairDk'); hairshell(m,'aqua',0,1.03)
+    for a in range(-10,191,18): t=math.radians(a); x,y=math.cos(t)*.165,math.sin(t)*.165+.01; m.tube([(x,y,1.53),(x*1.12,y*1.12,1.4),(x*1.06,y*1.1,1.25),(x*1.15,y*1.2,1.12),(x*1.02,y*1.12,1.04)],[.045,.052,.046,.034,.005],'aqua','Head',8)
+    for x in(-.1,-.04,.03,.09): m.tube([(x,-.1,1.645),(x*1.15,-.165,1.6),(x*1.4,-.17,1.55)],[.032,.03,.006],'aqua','Head',8)
+    m.ring((0,.0,1.592),.186,.014,'gold','Head')
+    for i,(a,h) in enumerate(((-90,.13),(-55,.09),(-125,.09),(-22,.07),(-158,.07))): t=math.radians(a); x,y=math.cos(t)*.186,math.sin(t)*.186; m.tube([(x,y,1.59),(x*1.03,y*1.03,1.6+h*.6),(x*.98,y*.98,1.6+h)],[.017,.014,.003],'coral' if i else 'gold','Head',8)
+    m.ball((0,-.2,1.605),(.02,.014,.022),'gGreen','Head',seg=10,rows=6); pauldron(m,'gold','sea',1.02)
+    m.loft([((0,-.108,.99),(.06,.018),{'Chest':1}),((0,-.118,1.05),(.11,.022),{'Chest':1}),((0,-.118,1.14),(.125,.024),{'Chest':1}),((0,-.095,1.21),(.1,.018),{'Chest':1})],'gold',16)
+    m.ball((0,-.145,1.12),(.026,.014,.03),'gGreen','Chest',seg=10,rows=6); cuffs(m,'gold','sea'); shins(m,'gold','sea')
+    a,b=V((.24,.24,.66)),V((-.27,.27,1.5)); d=(b-a).normalized(); n=V((-d.z,0,d.x)); m.tube([a,b],[.013,.013],'goldD','Chest',8); m.tube([b-n*.075,b+n*.075],[.013,.013],'gold','Chest',8); [m.tube([b+n*o,b+n*o+d*.1,b+n*o+d*(.18 if o==0 else .14)],[.012,.015,.002],'gGreen' if o==0 else 'gold','Chest',8) for o in(-.075,0,.075)]
+def knight(m):
+    """Deep Sea Knight: abyss armour with a lamp crest and round shield."""
+    body(m,'skinD','steelD','gCyan','abyss','steel','steel','steelD','long',False,1.12,1.14,'bronze'); head(m,'skinD','navy','hairDk',False); hairshell(m,'steel',-3,1.1); m.ball((0,.045,1.43),(.196,.165,.15),'steel','Head',seg=20)
+    for x in(1,-1): m.tube([(x*.165,-.075,1.56),(x*.17,-.095,1.45),(x*.125,-.135,1.35)],[.03,.032,.02],'steel','Head',8); m.tube([(x*.18,.0,1.52),(x*.25,.02,1.6),(x*.27,.05,1.72)],[.034,.028,.003],'bronze','Head',9)
+    m.ring((0,-.02,1.575),.2,.017,'bronze','Head'); m.tube([(0,-.17,1.6),(0,-.1,1.72),(0,.03,1.775),(0,.16,1.72),(0,.24,1.58),(0,.26,1.44)],[.014,.03,.038,.036,.028,.004],'gCyan','Head',9)
+    m.loft([((0,-.112,.95),(.09,.02),{'Chest':.5,'Spine':.5}),((0,-.122,1.02),(.12,.026),{'Chest':1}),((0,-.122,1.12),(.13,.03),{'Chest':1}),((0,-.1,1.2),(.1,.02),{'Chest':1})],'steel',16); m.ball((0,-.152,1.09),(.034,.016,.042),'gCyan','Chest',seg=12,rows=7); m.ring((0,0,1.245),.11,.028,'bronze','Chest')
+    pauldron(m,'steel','bronze',1.22); cuffs(m,'steel','gCyan'); shins(m,'steel','bronze')
+    m.tube([(0,.15,1.06),(0,.19,1.06),(0,.215,1.06)],[.185,.18,.12],'steelD','Chest',22); m.ring((0,.18,1.06),.182,.016,'bronze','Chest','Y',n=26); m.ball((0,.21,1.06),(.055,.03,.055),'gCyan','Chest',seg=14,rows=7); [m.tube([(math.cos(a)*.06,.215,1.06+math.sin(a)*.06),(math.cos(a)*.165,.198,1.06+math.sin(a)*.165)],[.012,.01],'bronze','Chest',6) for a in(.78,2.36,3.93,5.5)]
+def pearl(m):
+    """Legendary Pearl Hero: light of the deep with glowing ray wings."""
+    body(m,'skinA','pearl','gold','pearl','gold','pearl','gold','long',False,1.0,1.02,'gold'); head(m,'skinA','purple','pearlD'); hairshell(m,'pearlD',0,1.02)
+    m.tube([(0,.16,1.6),(0,.25,1.64),(.02,.33,1.55),(.03,.35,1.38),(.0,.31,1.2),(-.03,.33,1.05),(-.05,.31,.93)],[.04,.062,.074,.07,.056,.036,.005],'pearlD','Head',12); m.ring((0,.2,1.612),.042,.015,'gold','Head','Y')
+    for x in(-.1,-.04,.04,.1): m.tube([(x*.4,-.06,1.67),(x*1.0,-.14,1.63),(x*1.5,-.155,1.55)],[.03,.036,.005],'pearlD','Head',8)
+    for x in(1,-1): m.tube([(x*.16,-.075,1.54),(x*.18,-.08,1.42),(x*.165,-.08,1.3)],[.022,.022,.004],'pearlD','Head',8); m.tube([(x*.03,-.195,1.6),(x*.09,-.182,1.625),(x*.15,-.13,1.66),(x*.2,-.06,1.73)],[.012,.013,.014,.002],'gold','Head',8)
+    m.ball((0,-.196,1.61),(.026,.02,.026),'gGold','Head',seg=14,rows=8); m.ball((0,-.125,1.12),(.04,.024,.04),'gGold','Chest',seg=16,rows=9); m.ring((0,-.12,1.12),.05,.01,'gold','Chest','Y',n=18); pauldron(m,'pearl','gold',.98); cuffs(m,'gold','pearl'); shins(m,'pearl','gold')
+    for x in(1,-1):
+        for j,(l,z,c) in enumerate(((.5,1.5,'pearl'),(.46,1.3,'gPink'),(.38,1.1,'pearl'),(.28,.95,'gCyan'))): m.loft([((x*.05,.15,1.1),(.02,.012),{'Chest':1}),((x*(.05+l*.4),.19,1.1+(z-1.1)*.55+.03),(.045,.01),{'Chest':1}),((x*(.05+l*.8),.24,1.1+(z-1.1)*.95),(.035,.008),{'Chest':1}),((x*(.05+l),.27,z),(.004,.004),{'Chest':1})],c,8)
+CH={'Younis':younis,'Explorer':explorer,'Neon':neon,'Ninja':ninja,'Guardian':guardian,'Knight':knight,'Pearl':pearl,'Zaya':zaya,'Rio':rio,'Nova':nova,'Tariq':tariq,'Koko':koko}
 
 # ---- animation: angles are (forward, inward, twist) in degrees ----
 def setpose(arm,P,loc=(0,0,0)):
@@ -306,9 +397,9 @@ if bg: bg.inputs[0].default_value=(.42,.5,.62,1); bg.inputs[1].default_value=.7
 sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'
 for b in arm.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
 P,h,l=CLIPS['Idle'][1](0); setpose(arm,P)
-cs=[snap(o,i*1.0,0,22) for i,o in enumerate(objs.values())]+[snap(o,6.2+i*1.0,0,180-20) for i,o in enumerate(objs.values())]
+cs=[snap(o,i*1.0,0,22) for i,o in enumerate(objs.values())]+[snap(o,i*1.0,0,180-20) for i,o in enumerate(objs.values())]
 for o in objs.values(): o.hide_render=True
-shot(cs,os.path.join(PREV,'cast.png'),2000,400,5.6,12.2)
+[setattr(c.location,'z',0 if i>=len(objs) else 2.05) for i,c in enumerate(cs)]; cam.location=(5.5,-9,1.95); cam.rotation_euler=(math.radians(90),0,0); cam.data.ortho_scale=12.2; sc.render.resolution_x=2000; sc.render.resolution_y=680; sc.render.filepath=os.path.join(PREV,'cast.png'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(c) for c in cs]
 z=objs['Zaya']; row=[('Run',0),('Run',.125),('Run',.25),('Run',.375),('Jump',.4),('Fall',0),('Land',.35),('Slide',.5),('Roll',.4),('DodgeLeft',.4),('Stumble',.3),('Crash',.15),('Crash',1),('Victory',.35),('Hoverboard',0),('Jetpack',0)]
 for tag,rot in(('side',90),('back',180)):
     cs=[]

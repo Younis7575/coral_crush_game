@@ -15,6 +15,9 @@ MonoBehaviour:
   id: rio
   displayName: Rio
   tagline: Sunrise surfer
+  rarity: 0
+  currency: 0
   price: 2500
+  portrait: {fileID: 21300000, guid: 97be5929145914e6ba397fe73bb64606, type: 3}
   accent: {r: 0.12156863, g: 0.70980394, b: 0.6784314, a: 1}
-  prefab: {fileID: 142407145041460033, guid: 32552171a266c46a1bb798b5f34ec2a4, type: 3}
+  prefab: {fileID: 5705602997837064669, guid: ffd052c6d9a2e47b2a9c549bd1012514, type: 3}

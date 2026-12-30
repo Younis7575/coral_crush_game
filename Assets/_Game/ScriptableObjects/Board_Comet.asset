@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.HoverboardData
   id: comet
   displayName: Comet
+  tagline: Golden wings and a bright tail
+  rarity: 2
+  currency: 0
   price: 9000
+  portrait: {fileID: 21300000, guid: 0c21bbfedca204a9386062730326478d, type: 3}
   trail: {r: 1, g: 0.79607844, b: 0.27058825, a: 1}
-  prefab: {fileID: 6093296117814499955, guid: f150cdebe523c43cf8e99d579b5a76d4, type: 3}
+  prefab: {fileID: 665458415045075173, guid: d1890d048805d42dbb08a9908298df28, type: 3}

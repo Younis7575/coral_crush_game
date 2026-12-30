@@ -15,5 +15,8 @@ MonoBehaviour:
   id: a_slide
   description: Slide {0} times in total
   stat: 2
+  period: 2
   target: 750
   reward: 1500
+  gems: 10
+  xp: 200

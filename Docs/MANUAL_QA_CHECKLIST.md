@@ -1,0 +1,21 @@
+# Manual test checklist
+
+Mark each point on at least one slow and one fast phone.
+
+- [ ] First start: Younis, Coral Reef, 250 coins, 10 gems
+- [ ] Update over version 1.0: coins, characters and best score are still there
+- [ ] Swipe left, right, up, down; double tap starts the board
+- [ ] Each power-up shows a timer; pausing stops it
+- [ ] Shield and board each absorb one crash
+- [ ] Crash: score, coins, gems, XP and missions are shown; coins are added once
+- [ ] Revive continues; a second revive costs two
+- [ ] Buy with enough and with too few coins; press the button very fast
+- [ ] Equip character, outfit, trail and board; restart the app; still equipped
+- [ ] World select: locked worlds show their level
+- [ ] Daily reward once per day; missions pay once
+- [ ] Music, sounds, mute, vibration, reduced motion and graphics act at once and survive a restart
+- [ ] Android Back closes the top page, pauses a run
+- [ ] Call or home button during a run: the game is paused on return
+- [ ] Notch and gesture bar cover nothing
+- [ ] 15 minutes of play: no heat problem, no stutter
+- [ ] Listen to each music track and sound

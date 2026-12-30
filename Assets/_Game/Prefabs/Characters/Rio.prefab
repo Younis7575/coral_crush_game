@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &142407145041460033
+--- !u!1 &5705602997837064669
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 9095720587076654727}
-  - component: {fileID: 444295777481810256}
+  - component: {fileID: 6710399644845057359}
+  - component: {fileID: 5083357052522076867}
   m_Layer: 0
   m_Name: Rio
   m_TagString: Untagged
@@ -17,42 +17,42 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &9095720587076654727
+--- !u!4 &6710399644845057359
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 142407145041460033}
+  m_GameObject: {fileID: 5705602997837064669}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 925052029777838594}
+  - {fileID: 6392098831494423563}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &444295777481810256
+--- !u!114 &5083357052522076867
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 142407145041460033}
+  m_GameObject: {fileID: 5705602997837064669}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 90af462bd685b44ce9091acd196b9f7b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.CharacterVisual
-  animator: {fileID: 1031706093158505555}
---- !u!1001 &818749783124796905
+  animator: {fileID: 2471361956653854529}
+--- !u!1001 &6863474254002209760
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 9095720587076654727}
+    m_TransformParent: {fileID: 6710399644845057359}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
       propertyPath: m_LocalPosition.x
@@ -125,29 +125,29 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 2668605608433959078, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1031706093158505555}
+      addedObject: {fileID: 2471361956653854529}
     - targetCorrespondingSourceObject: {fileID: 2668605608433959078, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6099260611040407184}
+      addedObject: {fileID: 4837497095770400447}
   m_SourcePrefab: {fileID: 100100000, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
---- !u!4 &925052029777838594 stripped
+--- !u!4 &6392098831494423563 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
-  m_PrefabInstance: {fileID: 818749783124796905}
+  m_PrefabInstance: {fileID: 6863474254002209760}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &3338295695664129359 stripped
+--- !u!1 &8806577764208804678 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2668605608433959078, guid: 2d2940e74a4fd48d3b0e3c9f936dde10, type: 3}
-  m_PrefabInstance: {fileID: 818749783124796905}
+  m_PrefabInstance: {fileID: 6863474254002209760}
   m_PrefabAsset: {fileID: 0}
---- !u!95 &1031706093158505555
+--- !u!95 &2471361956653854529
 Animator:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3338295695664129359}
+  m_GameObject: {fileID: 8806577764208804678}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: cffc40bf70b994b94ac6e05948e8963f, type: 2}
@@ -162,13 +162,13 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &6099260611040407184
+--- !u!114 &4837497095770400447
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3338295695664129359}
+  m_GameObject: {fileID: 8806577764208804678}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93d3ce4ceb28847df97e9d44e2c61a7e, type: 3}

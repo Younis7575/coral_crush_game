@@ -33,7 +33,7 @@ namespace EndlessRunner.EditorTools
         }
         private static void Refs(Object o, string where, List<string> bad)
         {
-            var p = new SerializedObject(o).GetIterator(); while (p.NextVisible(true)) if (p.propertyType == SerializedPropertyType.ObjectReference && p.objectReferenceValue == null && p.name != "icon" && p.name != "m_Script") bad.Add(where + ": " + o.GetType().Name + "." + p.propertyPath + " is not assigned");
+            var p = new SerializedObject(o).GetIterator(); while (p.NextVisible(true)) if (p.propertyType == SerializedPropertyType.ObjectReference && p.objectReferenceValue == null && p.name != "icon" && p.name != "portrait" && p.name != "m_Script") bad.Add(where + ": " + o.GetType().Name + "." + p.propertyPath + " is not assigned");
         }
     }
 }

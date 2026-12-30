@@ -6,61 +6,111 @@ using UnityEngine.UI;
 
 namespace EndlessRunner
 {
-    /// <summary>Bottom sheet with runners, boards, upgrades and consumables. The 3D preview stays visible above it.</summary>
-    public sealed class ShopView
+    /// <summary>Shop with six tabs. Selecting a card previews it on the live runner; the bar below shows details and the action.</summary>
+    public sealed class ShopView : PageView
     {
-        private const float RowHeight = 176f;
-        private readonly UIKit k; private readonly GameManager game; private readonly RectTransform content; private readonly UIButton[] tabs = new UIButton[4]; private readonly TextMeshProUGUI title; private int tab;
-        public readonly UIPanel Panel;
-        private static readonly string[] Titles = { "RUNNERS", "HOVERBOARDS", "POWER-UPS", "SUPPLIES" }, Icons = { "ic_run", "ic_board", "ic_up", "ic_shop" };
-        /// <summary>Raised when the sheet closes.</summary>
-        public event Action Closed;
+        public const int Heroes = 0, Boards = 1, Style = 2, Supplies = 3, Upgrades = 4, Bundles = 5;
+        private static readonly string[] Names = { "Heroes", "Boards", "Style", "Power", "Upgrade", "Bundles" };
+        private const float CardH = 396f;
+        private sealed class Entry { public string Id, Name, Info, Icon; public Color Color; public Sprite Picture; public Rarity Rarity; public ShopItem Item; public UpgradeData Up; public Image Frame, Halo; }
+        private readonly DialogView dialog; private readonly Action<string> toast; private readonly RectTransform content; private readonly Action<int> mark; private readonly TextMeshProUGUI name, info, rarity; private readonly Image chip; private readonly UIButton action; private readonly Image priceCoin, priceGem; private readonly List<Entry> entries = new List<Entry>(); private int tab; private Entry chosen;
 
-        public ShopView(UIKit kit, Transform root, GameManager g)
+        public ShopView(UIKit k, Transform root, GameManager g, DialogView d, Action<string> say) : base(k, root, g, "Shop", "SHOP", false)
         {
-            k = kit; game = g; var t = k.T; Panel = k.Panel(root, "Shop", 0f);
-            var sheet = UIKit.Rect(Panel.transform, "Sheet", Vector2.zero, new Vector2(1f, 0.6f), Vector2.zero, Vector2.zero); sheet.offsetMin = new Vector2(24, 24); sheet.offsetMax = new Vector2(-24, 0); k.Card(sheet, t.card); Panel.Slide = sheet; Panel.SlideDistance = 500f;
-            title = k.Text(sheet, "", 52, t.ink, 0.5f, 1, 0, -70, 640, 70); k.Button(sheet, "Close", null, "ic_close", t.coral, 1, 1, -76, -72, 96, 96, () => { Panel.Show(false); game.View.SheetOpen = false; game.RefreshLoadout(); Closed?.Invoke(); });
-            for (int i = 0; i < 4; i++) { int n = i; tabs[i] = k.Button(sheet, "Tab" + i, null, Icons[i], t.purple, 0.5f, 1, (i - 1.5f) * 226f, -180, 206, 106, () => Open(n)); }
-            k.Scroll(sheet, 28, 28, 28, 256, out content);
-        }
-
-        public void Open(int index)
-        {
-            tab = index; title.text = Titles[index]; for (int i = 0; i < 4; i++) { var c = i == index ? k.T.purple : Color.Lerp(k.T.muted, Color.white, 0.3f); var gr = tabs[i].GetComponentInChildren<UIGradient>(); gr.top = Color.Lerp(c, Color.white, 0.2f); gr.bottom = c; tabs[i].transform.Find("Face").GetComponent<Graphic>().SetVerticesDirty(); }
-            game.RefreshLoadout(); Rebuild(); content.anchoredPosition = Vector2.zero; game.View.SheetOpen = true; Panel.Show(true);
+            dialog = d; toast = say; var stage = UIKit.Rect(Panel.transform, "Stage", new Vector2(0, 0.62f), Vector2.one, new Vector2(0, -80), new Vector2(0, -160)); k.Paint(stage, null, new Color(1, 1, 1, 0.004f), true); stage.gameObject.AddComponent<DragArea>().Dragged += x => g.Player.Spin(-x * 420f); stage.SetAsFirstSibling();
+            var sheet = UIKit.Rect(Panel.transform, "Sheet", Vector2.zero, new Vector2(1f, 0.62f), Vector2.zero, Vector2.zero); sheet.offsetMin = new Vector2(16, 16); sheet.offsetMax = new Vector2(-16, 0); k.Panel(sheet); Panel.Slide = sheet; Panel.SlideDistance = 500f;
+            name = k.Text(sheet, "", 54, T.text, 0, 1, 330, -66, 560, 66, TextAlignmentOptions.Left); var c = UIKit.At(sheet, "Rarity", 0, 1, 140, -124, 190, 44); chip = k.Paint(UIKit.Fill(c, "Bg"), "ui_round", T.line, false, 2f); rarity = k.Text(c, "", 26, T.deep, 0.5f, 0.5f, 0, 0, 170, 34); info = k.Text(sheet, "", 32, T.muted, 0, 1, 330, -182, 570, 60, TextAlignmentOptions.Left, true); info.fontStyle = FontStyles.Normal;
+            action = k.Button(sheet, "Action", "EQUIP", null, T.green, 1, 1, -206, -118, 352, 128, Act, 48); priceCoin = k.CoinIcon(action.transform, Currency.Coins, 0, 0.5f, 62, 0, 72); priceGem = k.CoinIcon(action.transform, Currency.Gems, 0, 0.5f, 62, 0, 72);
+            mark = k.Tabs(sheet, Names, 276, 1000, 92, i => OpenTab(i), 28); k.Scroll(sheet, 24, 26, 24, 338, out content);
         }
 
-        private void Rebuild()
+        /// <summary>Opens one tab.</summary>
+        public void OpenTab(int index)
         {
-            for (int i = content.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(content.GetChild(i).gameObject);
-            int row = 0; var d = game.Save.Data; var c = game.Catalog;
-            if (tab == 0) foreach (var x in c.characters) { var ch = x; Item(ref row, "ic_run", ch.accent, ch.displayName, ch.tagline, game.Shop.Owns(ch), d.character == ch.id, ch.price, () => game.Shop.BuyOrSelect(ch), () => game.Player.SetCharacter(ch)); }
-            else if (tab == 1) foreach (var x in c.boards) { var b = x; Item(ref row, "ic_board", b.trail, b.displayName, "30 s crash protection", game.Shop.Owns(b), d.board == b.id, b.price, () => game.Shop.BuyOrSelect(b), null); }
-            else if (tab == 2) foreach (var x in c.upgrades)
-                {
-                    var u = x; int lv = d.upgradeLevels[(int)u.type], cost = u.CostFrom(lv); var r = Row(ref row, UITheme.IconFor(u.type), u.color, u.displayName, u.description + "  <color=#7A48C9>" + u.Duration(lv).ToString("0") + " s</color>");
-                    for (int i = 0; i < UpgradeData.MaxLevel; i++) k.Paint(UIKit.At(r, "Pip", 0, 0, 186 + i * 58, 26, 50, 16), "ui_soft", i < lv ? u.color : k.T.cardAlt * 0.9f, false, 2.5f); Buy(r, cost, cost < 0 ? "MAX" : null, () => game.Shop.BuyUpgrade(u.type));
-                }
-            else { Buy(Row(ref row, "ic_board", k.T.turquoise, "Board charge", "You have " + d.boardCharges), c.boardChargePrice, null, game.Shop.BuyBoardCharge); Buy(Row(ref row, "ic_heart", k.T.coral, "Revive token", "You have " + d.reviveTokens), c.reviveTokenPrice, null, game.Shop.BuyReviveToken); }
-            content.sizeDelta = new Vector2(0, row * (RowHeight + 16));
+            bool fresh = !Panel.Shown; tab = index; mark(index); chosen = null; Game.EndPreview(); Game.View.SheetOpen = true; if (fresh) Show(); Build(); content.anchoredPosition = Vector2.zero; Choose(Default());
+        }
+        public override void Close() { if (!Panel.Shown) return; Game.View.SheetOpen = false; Game.EndPreview(); base.Close(); }
+        private Entry Default() { foreach (var e in entries) if (e.Item != null && Game.Economy.IsEquipped(e.Item)) return e; return entries.Count > 0 ? entries[0] : null; }
+
+        private void Build()
+        {
+            UIKit.Clear(content); entries.Clear(); var c = Game.Catalog;
+            if (tab == Heroes) foreach (var x in c.characters) Add(x, "ic_user", x.accent, x.tagline);
+            if (tab == Boards) foreach (var x in c.boards) Add(x, "ic_board", x.trail, x.tagline);
+            if (tab == Style) { foreach (var x in c.skins) Add(x, "ic_shirt", x.accent, x.tagline); foreach (var x in c.trails) Add(x, "ic_trail", x.colorA, x.tagline); }
+            if (tab == Supplies) foreach (var x in c.consumables) Add(x, x.icon, x.color, x.tagline);
+            if (tab == Upgrades) foreach (var u in c.upgrades) entries.Add(new Entry { Id = u.id, Name = u.displayName, Info = u.description, Icon = u.icon, Color = u.color, Picture = T.Find("pic_" + u.id), Up = u });
+            if (tab == Bundles) foreach (var x in c.bundles) Add(x, x.icon, x.color, x.tagline);
+            for (int i = 0; i < entries.Count; i++) Card(entries[i], i); content.sizeDelta = new Vector2(0, (entries.Count + 2) / 3 * (CardH + 18) + 10);
+        }
+        private void Add(ShopItem i, string icon, Color col, string text) => entries.Add(new Entry { Id = i.id, Name = i.displayName, Info = text, Icon = icon, Color = col, Picture = i.portrait, Rarity = i.rarity, Item = i });
+
+        private void Card(Entry e, int n)
+        {
+            var r = UIKit.At(content, "Card_" + e.Id, 0.5f, 1, (n % 3 - 1) * 334f, -n / 3 * (CardH + 18) - CardH * 0.5f - 10, 318, CardH); var tone = e.Up != null ? e.Color : T.Of(e.Rarity); e.Halo = K.Paint(UIKit.Fill(r, "Selected", -28, -28, -28, -28), "ui_halo", T.gold, false, 0.88f);
+            e.Frame = K.Glass(r, 34, Color.Lerp(tone, T.cardBottom, 0.5f), T.cardBottom, UIKit.A(tone, 0.75f)); var glow = UIKit.At(r, "Glow", 0.5f, 0.62f, 0, 0, 380, 380); K.Paint(glow, "ui_glow", UIKit.A(Color.Lerp(tone, Color.white, 0.3f), 0.5f)); K.Picture(r, e.Picture, e.Icon, e.Color, 0.5f, 1, 0, -146, 268, 268);
+            var foot = UIKit.Rect(r, "Foot", Vector2.zero, new Vector2(1, 0), new Vector2(0, 62), new Vector2(-14, 110)); K.Paint(foot, "ui_round", UIKit.A(T.deep, 0.62f), false, 1.5f); K.Text(foot, e.Name, 32, T.text, 0.5f, 1, 0, -28, 280, 44); Status(foot, e);
+            var b = r.gameObject.AddComponent<UIButton>(); b.Clicked += () => { Game.Audio.Play(SoundId.Click); Choose(e); };
+        }
+        private void Status(Transform f, Entry e)
+        {
+            if (e.Up != null)
+            {
+                int lv = Game.Economy.LevelOf(e.Up), max = e.Up.Levels; for (int i = 0; i < max; i++) K.Paint(UIKit.At(f, "Pip", 0.5f, 0, (i - (max - 1) * 0.5f) * 40f, 34, 34, 18), "ui_soft", i < lv ? T.gold : UIKit.A(T.muted, 0.3f), false, 2.4f); return;
+            }
+            var it = e.Item; if (Game.Economy.IsEquipped(it)) { K.Text(f, "EQUIPPED", 28, T.green, 0.5f, 0, -16, 34, 220, 40); K.Icon(f, "ic_check", T.green, 0.5f, 0, 102, 34, 34); return; }
+            if (Game.Economy.Owns(it)) { K.Text(f, "OWNED", 28, T.aqua, 0.5f, 0, 0, 34, 260, 40); return; }
+            if (it is ConsumableData) K.Text(f, "x" + Game.Store.Quantity(it.id), 28, T.aqua, 0, 0, 52, 34, 80, 40); float x = it is ConsumableData ? 44 : 0; K.CoinIcon(f, it.currency, 0.5f, 0, x - 60, 34, 44); K.Text(f, it.price.ToString("N0"), 32, Game.Economy.CanAfford(it) ? T.text : T.coral, 0.5f, 0, x + 28, 34, 130, 40);
         }
 
-        private void Item(ref int row, string icon, Color col, string name, string sub, bool owned, bool selected, int price, Func<bool> act, Action preview)
+        private void Choose(Entry e)
         {
-            var r = Row(ref row, icon, col, name, sub); if (preview != null) { var b = r.gameObject.AddComponent<UIButton>(); b.Clicked += preview; }
-            if (selected) { k.Icon(r, "ic_check", k.T.turquoise, 1, 0.5f, -140, 0, 76); return; }
-            Buy(r, owned ? 0 : price, owned ? "SELECT" : null, act);
+            chosen = e; if (e == null) return; foreach (var x in entries) { x.Halo.enabled = x == e; x.Frame.color = x == e ? T.gold : UIKit.A(x.Up != null ? x.Color : T.Of(x.Rarity), 0.75f); }
+            name.text = e.Name; chip.color = e.Up != null ? T.gold : T.Of(e.Rarity); rarity.text = e.Up != null ? "LEVEL " + Game.Economy.LevelOf(e.Up) + "/" + e.Up.Levels : e.Rarity.ToString().ToUpperInvariant(); info.text = e.Info; if (e.Item != null && EconomyService.SlotOf(e.Item) != null) Game.Preview(e.Item);
+            bool coin = false, gem = false;
+            if (e.Up != null)
+            {
+                int lv = Game.Economy.LevelOf(e.Up), cost = e.Up.CostFrom(lv); string u = " " + e.Up.unit, now = e.Up.Value(lv).ToString("0.#"); info.text = e.Info + "\n<color=#35D9F5>" + (cost < 0 ? now + u + " (max)" : now + u + "  to  <color=#FFC62E>" + e.Up.Value(lv + 1).ToString("0.#") + u + "</color>") + "</color>"; coin = cost >= 0; K.Set(action, cost < 0 ? "MAX LEVEL" : cost.ToString("N0"), T.green, cost >= 0);
+            }
+            else if (Game.Economy.IsEquipped(e.Item)) K.Set(action, "EQUIPPED", T.green, false); else if (Game.Economy.Owns(e.Item)) { if (e.Item is BundleData) K.Set(action, "OWNED", T.green, false); else K.Set(action, "EQUIP", T.blue, true); }
+            else { coin = e.Item.currency == Currency.Coins; gem = !coin; K.Set(action, e.Item.price.ToString("N0"), T.green, true); }
+            priceCoin.enabled = coin; priceGem.enabled = gem; action.Label.rectTransform.anchoredPosition = new Vector2(coin || gem ? 32 : 0, 0);
         }
-        private RectTransform Row(ref int row, string icon, Color col, string name, string sub)
+
+        private void Act()
         {
-            var r = UIKit.Rect(content, "Row", new Vector2(0, 1), Vector2.one, new Vector2(0, -row * (RowHeight + 16)), new Vector2(0, RowHeight), new Vector2(0.5f, 1f)); row++; k.Paint(UIKit.Fill(r, "Bg"), "ui_round", k.T.cardAlt, true);
-            var i = UIKit.At(r, "IconBg", 0, 0.5f, 92, 0, 128, 128); UIKit.Gradient(k.Paint(UIKit.Fill(i, "Bg"), "ui_round", Color.white), Color.Lerp(col, Color.white, 0.25f), col); k.Icon(i, icon, Color.white, 0.5f, 0.5f, 0, 0, 80);
-            k.Text(r, name, 42, k.T.ink, 0, 0.5f, 362, 40, 380, 54, TextAlignmentOptions.Left); k.Text(r, sub, 30, k.T.muted, 0, 0.5f, 362, -14, 380, 56, TextAlignmentOptions.Left).fontStyle = FontStyles.Normal; return r;
+            var e = chosen; if (e == null || !action.Interactable) return;
+            if (e.Up != null) { int cost = e.Up.CostFrom(Game.Economy.LevelOf(e.Up)); if (Short(Currency.Coins, cost)) return; dialog.Ask("UPGRADE", "Raise " + e.Name + " to level " + (Game.Economy.LevelOf(e.Up) + 1) + "?", e.Picture, e.Icon, e.Color, cost, Currency.Coins, () => Done(e, Game.Economy.BuyUpgrade(e.Up), "Upgraded!")); return; }
+            if (EconomyService.SlotOf(e.Item) != null && Game.Economy.Owns(e.Item)) { Done(e, Game.Economy.Equip(e.Item), e.Name + " equipped"); return; }
+            if (Short(e.Item.currency, e.Item.price)) return; dialog.Ask("BUY", "Get " + e.Name + "?", e.Picture, e.Icon, e.Color, e.Item.price, e.Item.currency, () => Done(e, Game.Economy.Buy(e.Item), e.Name + " is yours!"));
         }
-        private void Buy(RectTransform r, int price, string label, Func<bool> act)
+        /// <summary>Explains what is missing instead of offering a purchase that must fail.</summary>
+        private bool Short(Currency c, int price)
         {
-            bool max = price < 0, can = price <= game.Save.Data.coins; var b = k.Button(r, "Buy", label ?? price.ToString("N0"), label == null ? "ic_coin" : null, max ? k.T.muted : label != null ? k.T.turquoise : can ? k.T.gold : Color.Lerp(k.T.muted, Color.white, 0.35f), 1, 0.5f, -156, 0, 284, 104, () => { act(); Rebuild(); }, 38); b.Interactable = !max;
+            int have = c == Currency.Coins ? Game.Store.Coins : Game.Store.Gems; if (have >= price) return false; Game.Audio.Play(SoundId.Denied); string n = c == Currency.Coins ? "coins" : "gems";
+            dialog.Tell("NOT ENOUGH " + n.ToUpperInvariant(), "You need " + (price - have).ToString("N0") + " more " + n + ". Collect them on runs, finish missions or claim your daily reward."); return true;
         }
+        private void Done(Entry e, PurchaseResult r, string ok) { toast(r == PurchaseResult.Success ? ok : Explain(r)); string id = e.Id; float y = content.anchoredPosition.y; Build(); content.anchoredPosition = new Vector2(0, y); Choose(entries.Find(x => x.Id == id)); Refresh(); }
+        public static string Explain(PurchaseResult r) => r switch { PurchaseResult.AlreadyOwned => "You already have this", PurchaseResult.NotEnoughCoins => "Not enough coins", PurchaseResult.NotEnoughGems => "Not enough gems", PurchaseResult.Locked => "Still locked", PurchaseResult.MaxLevel => "Already at the highest level", PurchaseResult.StorageError => "Could not save. Nothing was charged.", _ => "Not available" };
+    }
+
+    /// <summary>Question or message above everything else.</summary>
+    public sealed class DialogView
+    {
+        private readonly UIKit k; private readonly GameManager game; public readonly UIPanel Panel; private readonly TextMeshProUGUI title, body, after; private readonly RectTransform holder; private readonly UIButton yes, no; private Action act;
+        public DialogView(UIKit kit, Transform root, GameManager g)
+        {
+            k = kit; game = g; Panel = k.Layer(root, "Dialog", 0.72f); var r = k.Modal(Panel, 860, 820, ""); title = r.Find("Ribbon/Title").GetComponent<TextMeshProUGUI>(); holder = UIKit.At(r, "Holder", 0.5f, 1, 0, -230, 280, 260); body = k.Text(r, "", 42, k.T.text, 0.5f, 0.5f, 0, -36, 740, 190, TextAlignmentOptions.Center, true); after = k.Text(r, "", 32, k.T.muted, 0.5f, 0, 0, 226, 740, 46);
+            no = k.Button(r, "Cancel", "CANCEL", null, k.T.grey, 0.5f, 0, -200, 116, 360, 130, () => Panel.Show(false), 44); no.Label.color = k.T.text; yes = k.Button(r, "Confirm", "BUY", null, k.T.green, 0.5f, 0, 200, 116, 360, 130, () => { Panel.Show(false); act?.Invoke(); }, 44);
+        }
+        /// <summary>Asks before spending.</summary>
+        public void Ask(string head, string text, Sprite pic, string icon, Color c, int price, Currency cur, Action confirmed)
+        {
+            string n = cur == Currency.Coins ? "coins" : "gems"; int have = cur == Currency.Coins ? game.Store.Coins : game.Store.Gems; Fill(head, text + "\n<color=#FFC62E>" + price.ToString("N0") + " " + n + "</color>", "You will have " + (have - price).ToString("N0") + " " + n + " left"); k.Picture(holder, pic, icon, c, 0.5f, 0.5f, 0, 0, 270, 270);
+            act = confirmed; no.gameObject.SetActive(true); k.Set(yes, head, k.T.green, true); ((RectTransform)yes.transform).anchoredPosition = new Vector2(200, 116); Panel.Show(true);
+        }
+        /// <summary>Shows a message with a single button.</summary>
+        public void Tell(string head, string text) { Fill(head, text, ""); k.Icon(holder, "ic_info", k.T.aqua, 0.5f, 0.5f, 0, 0, 170); act = null; no.gameObject.SetActive(false); k.Set(yes, "OK", k.T.blue, true); ((RectTransform)yes.transform).anchoredPosition = new Vector2(0, 116); Panel.Show(true); }
+        private void Fill(string head, string text, string foot) { UIKit.Clear(holder); title.text = head; body.text = text; after.text = foot; }
     }
 }

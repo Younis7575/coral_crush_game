@@ -15,6 +15,9 @@ MonoBehaviour:
   id: younis
   displayName: Younis
   tagline: Full-stack speedster
+  rarity: 0
+  currency: 0
   price: 0
+  portrait: {fileID: 21300000, guid: ad078d870e72a4df8a3832ce0ff5950f, type: 3}
   accent: {r: 1, g: 0.5686275, b: 0.21960784, a: 1}
-  prefab: {fileID: 5755741604683111110, guid: 2fc965f5bbead4c6da236c31f72c5f02, type: 3}
+  prefab: {fileID: 4115829568414373780, guid: cc06b9a573c7545da82363e3a09993db, type: 3}

@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca299040db3f74e54a661b5d4d3e6a8d, type: 3}
+  m_Name: World_Abyss
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.ThemeConfig
+  id: abyss
+  displayName: Deep Abyss
+  tagline: Only the brave come this far
+  unlockLevel: 10
+  portrait: {fileID: 21300000, guid: 5786255b2d74545d8bb960ac587eea39, type: 3}
+  music: {fileID: 8300000, guid: 07b84e9134246406f827db7497532941, type: 3}
+  skyTop: {r: 0.05490196, g: 0.22745098, b: 0.43137255, a: 1}
+  skyHorizon: {r: 0.039215688, g: 0.14509805, b: 0.3137255, a: 1}
+  skyBottom: {r: 0.011764706, g: 0.039215688, b: 0.10980392, a: 1}
+  glow: 1
+  surface: 0.12
+  caustics: 0.15
+  rays: 0.2
+  rayColor: {r: 0.37254903, g: 0.72156864, b: 1, a: 1}
+  fogColor: {r: 0.039215688, g: 0.13725491, b: 0.28235295, a: 1}
+  fogStart: 28
+  fogEnd: 120
+  sunColor: {r: 0.62352943, g: 0.80784315, b: 1, a: 1}
+  sunIntensity: 0.65
+  sunRotation: {x: 52, y: 26, z: 0}
+  ambientSky: {r: 0.29803923, g: 0.47058824, b: 0.7372549, a: 1}
+  ambientEquator: {r: 0.21960784, g: 0.34509805, b: 0.56078434, a: 1}
+  ambientGround: {r: 0.14117648, g: 0.21176471, b: 0.36862746, a: 1}
+  segments:
+  - {fileID: 7596433146241459109, guid: 49cf47b752e5e4707b60c41b9ea467fc, type: 3}
+  - {fileID: 836114392278033102, guid: 5261668f530a9466d865dd1303ad14f0, type: 3}
+  - {fileID: 2574580188615112680, guid: ee6c241597cb246009864bd4da5ceb78, type: 3}
+  obstacles:
+  - type: 1
+    prefabs:
+    - {fileID: 2739161351356894409, guid: de969d10d171844e5b38254a6c15770c, type: 3}
+    - {fileID: 2361808827991158959, guid: b8a224ad4607a47e7909c98294d1230c, type: 3}
+  - type: 2
+    prefabs:
+    - {fileID: 7918127251625924795, guid: bdf9124b1775548b7b5a85cb60f56a5f, type: 3}
+    - {fileID: 1107097376933941657, guid: 19d37e4781d65433ca75b97b47fb1557, type: 3}
+  - type: 3
+    prefabs:
+    - {fileID: 666735401481591893, guid: 3c7b66f8829c64e2da16a5be197683f0, type: 3}
+    - {fileID: 7359690193617219278, guid: 1142d52e5812645f193b6e534f8d5760, type: 3}
+  - type: 4
+    prefabs:
+    - {fileID: 3602538795714791127, guid: 52b29db5cacfc44b3ba4fbcce567643b, type: 3}
+    - {fileID: 5534304562792483644, guid: 04c3dbbb6977c44eda1e2d4a06759ecb, type: 3}
+  - type: 5
+    prefabs:
+    - {fileID: 3172616171515160635, guid: d704d5248fb0847108823edbad8668e5, type: 3}
+    - {fileID: 3544204071235646564, guid: 67a7178e5f87f4d5e9a4002d3b70bb30, type: 3}
+  - type: 6
+    prefabs:
+    - {fileID: 2829072217224721240, guid: 09335108cbe9f4ee0b37df145a8f9af4, type: 3}
+  creatures:
+  - {fileID: 7874646506973208962, guid: 5433edc886ad94bddb0d60a62efc52b7, type: 3}
+  - {fileID: 7453545925472535716, guid: 395eced17f744463d829039bf77dd2db, type: 3}
+  - {fileID: 7277336771481850553, guid: fe4cff95df7894cd5b7feca537550aa2, type: 3}
+  - {fileID: 5185757292338064189, guid: 9c3a280fd407f4354b0440dd23b208fe, type: 3}
+  - {fileID: 4677982431069208047, guid: 02f2b20ae0ede4f3fb193c51d3dc4cb0, type: 3}
+  - {fileID: 4715478538008820613, guid: 512da875698d749e09fd98a30717c56a, type: 3}

@@ -15,5 +15,8 @@ MonoBehaviour:
   id: a_coins
   description: Collect {0} coins in total
   stat: 0
+  period: 2
   target: 5000
   reward: 1500
+  gems: 10
+  xp: 200

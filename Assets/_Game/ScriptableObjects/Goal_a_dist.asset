@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Goal_a_dist
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.MissionData
   id: a_dist
-  description: Travel {0} meters in total
+  description: Travel {0} m in total
   stat: 3
+  period: 2
   target: 50000
   reward: 2500
+  gems: 15
+  xp: 300

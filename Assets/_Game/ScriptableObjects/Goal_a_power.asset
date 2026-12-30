@@ -15,5 +15,8 @@ MonoBehaviour:
   id: a_power
   description: Use {0} power-ups in total
   stat: 4
+  period: 2
   target: 100
   reward: 2000
+  gems: 10
+  xp: 200

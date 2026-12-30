@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.HoverboardData
   id: tide
   displayName: Tide Rider
+  tagline: 30 s of protection from one crash
+  rarity: 0
+  currency: 0
   price: 0
+  portrait: {fileID: 21300000, guid: 4dee9afe833814055ae4cbccc818e962, type: 3}
   trail: {r: 0.27058825, g: 0.8392157, b: 0.93333334, a: 1}
-  prefab: {fileID: 3186131005599971274, guid: 9a076699aa78f4c42a6679f199617e06, type: 3}
+  prefab: {fileID: 810453619367787200, guid: 5a0d5c38206ff4aeda07440b262c6a5f, type: 3}

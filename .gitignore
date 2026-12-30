@@ -11,3 +11,4 @@
 *.blend1
 *.keystore
 /.utmp/
+*.jks

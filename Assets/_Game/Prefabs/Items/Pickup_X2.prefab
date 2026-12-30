@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &796766683489555698
+--- !u!1 &4317670504200572137
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,7 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6823253971841811009}
+  - component: {fileID: 33488553339220861}
   m_Layer: 0
   m_Name: Spin
   m_TagString: Untagged
@@ -16,23 +16,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6823253971841811009
+--- !u!4 &33488553339220861
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 796766683489555698}
+  m_GameObject: {fileID: 4317670504200572137}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6547777976194550539}
-  m_Father: {fileID: 642978595412510591}
+  - {fileID: 2707672168815325135}
+  m_Father: {fileID: 1855883292592835525}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3952945479635774535
+--- !u!1 &6240852822106397704
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -40,8 +40,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 642978595412510591}
-  - component: {fileID: 5979024242833195986}
+  - component: {fileID: 1855883292592835525}
+  - component: {fileID: 482549033925644808}
   m_Layer: 0
   m_Name: Pickup_X2
   m_TagString: Untagged
@@ -49,43 +49,43 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &642978595412510591
+--- !u!4 &1855883292592835525
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3952945479635774535}
+  m_GameObject: {fileID: 6240852822106397704}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6823253971841811009}
+  - {fileID: 33488553339220861}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5979024242833195986
+--- !u!114 &482549033925644808
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3952945479635774535}
+  m_GameObject: {fileID: 6240852822106397704}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d4f39411eac034898b99e344c7cd7afa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: EndlessRunner::EndlessRunner.PowerUpPickup
   type: 3
-  model: {fileID: 6823253971841811009}
---- !u!1001 &6725237766085324000
+  model: {fileID: 33488553339220861}
+--- !u!1001 &2457043452916893732
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 6823253971841811009}
+    m_TransformParent: {fileID: 33488553339220861}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 844ea7f24b3db4f2db2f8fb82e17f0d1, type: 3}
       propertyPath: m_LocalScale.x
@@ -164,8 +164,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 844ea7f24b3db4f2db2f8fb82e17f0d1, type: 3}
---- !u!4 &6547777976194550539 stripped
+--- !u!4 &2707672168815325135 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 844ea7f24b3db4f2db2f8fb82e17f0d1, type: 3}
-  m_PrefabInstance: {fileID: 6725237766085324000}
+  m_PrefabInstance: {fileID: 2457043452916893732}
   m_PrefabAsset: {fileID: 0}

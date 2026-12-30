@@ -15,7 +15,9 @@ namespace EndlessRunner
 
         private void Awake() => cam = GetComponent<Camera>();
         /// <summary>Adds an impact shake, 0 to 1.</summary>
-        public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+        public void Shake(float amount) { if (!ReducedMotion) shake = Mathf.Max(shake, amount); }
+        /// <summary>Turns off shake and speed zoom.</summary>
+        public bool ReducedMotion { get; set; }
         /// <summary>Blends smoothly from the current view into the next mode.</summary>
         public void BeginBlend() { blend = 0f; fromPos = transform.position; fromRot = transform.rotation; }
         /// <summary>Clears follow damping when the player is teleported.</summary>
@@ -27,7 +29,7 @@ namespace EndlessRunner
 
         public void TickMenu(Vector3 focus, float dt)
         {
-            sheet = Mathf.Lerp(sheet, SheetOpen ? 1f : 0f, 1f - Mathf.Exp(-7f * dt)); var menuLook = this.menuLook + Vector3.down * (sheet * 1.35f);
+            sheet = Mathf.Lerp(sheet, SheetOpen ? 1f : 0f, 1f - Mathf.Exp(-7f * dt)); var menuLook = this.menuLook + Vector3.down * (sheet * 0.98f);
             var p = focus + menuPosition + new Vector3(Mathf.Sin(Time.unscaledTime * 0.35f) * 0.12f, 0f, 0f);
             Apply(p, Quaternion.LookRotation(focus + menuLook - p), 42f, dt);
         }
@@ -39,7 +41,7 @@ namespace EndlessRunner
             var focus = new Vector3(x, y, m.Z);
             var p = focus + (crashed ? new Vector3(1.6f, 2.0f, -4.2f) : offset);
             var look = focus + (crashed ? new Vector3(0f, 0.6f, 0.4f) : lookOffset);
-            Apply(p, Quaternion.LookRotation(look - p), Mathf.Lerp(baseFov, maxFov, speed01), dt);
+            Apply(p, Quaternion.LookRotation(look - p), Mathf.Lerp(baseFov, maxFov, ReducedMotion ? 0f : speed01), dt);
         }
 
         private void Apply(Vector3 p, Quaternion r, float fov, float dt)

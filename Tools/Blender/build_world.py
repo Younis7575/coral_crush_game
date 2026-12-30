@@ -1,10 +1,10 @@
 """Builds CoralRush environments and props. Authoring space is Unity's: X right, Y up, Z forward.
-Run: blender -b --factory-startup -P build_world.py -- <Art dir> <preview dir>"""
+Run: blender -b --factory-startup -P build_world.py -- <Art dir> <preview dir> [--envs]"""
 import bpy, bmesh, sys, math, os, random
 from mathutils import Vector as V, Matrix as M
 OUT,PREV=sys.argv[sys.argv.index('--')+1:][:2]
-C="""white f7f5f0|cream ffe9c9|sand f0d199|sandD dcb377|coral ff6f5e|coralD d94a48|orange ff9138|gold ffc13b|goldD dd8f1c|yellow ffd84d|turq 1fb5ad|turqD 12807f|teal 0e6e80|cyan 45d6ee|sky 9fdcf2|blue 3d7fd0|navy 22305c|purple 7a48c9|purpleD 4d2a8c|lilac b99cec|pink ff7fb0|rose d8648f|leaf 4fb866|leafD 2f8f58|lime 9bd84a|palm 3aa96b|trunk 9b6b43|trunkD 6b4028|wood c98d55|brick c4654d|brickD 97463c|asphalt 4a5064|asphaltD 3a3f52|road2 5a5f78|walk c9c3c6|walkD a9a3ad|curb e6e0dc|grey 8b93a7|greyD 5a6078|steel b7c0d0|black 1b1b26|dark 2a2c40|glass 6fb3cf|glassD 3c6f93|sea 1ea7b8|seaD 13869f|foam d8f6f2|rock 8d8794|rockD 6c6676|rust a8583a|nroad 23223c|nwalk 37315a|nbld 2c2750|nbld2 3a2f6b|nbld3 1f2b52|red e23b3b|green 35c46a""".split('|')
-G="gWarm ffd58a|gCyan 5ff0ff|gPink ff62b8|gPurple a77bff|gLamp fff0c0|gRed ff5148|gGreen 6bff9c|gGold ffc94a|gWhite f2fbff|gWin ffcf7d".split('|')
+C="""white f7f5f0|cream ffe9c9|sand f0d199|sandD dcb377|coral ff6f5e|coralD d94a48|orange ff9138|gold ffc13b|goldD dd8f1c|yellow ffd84d|turq 1fb5ad|turqD 12807f|teal 0e6e80|cyan 45d6ee|sky 9fdcf2|blue 3d7fd0|navy 22305c|purple 7a48c9|purpleD 4d2a8c|lilac b99cec|pink ff7fb0|rose d8648f|leaf 4fb866|leafD 2f8f58|lime 9bd84a|palm 3aa96b|trunk 9b6b43|trunkD 6b4028|wood c98d55|brick c4654d|brickD 97463c|asphalt 4a5064|asphaltD 3a3f52|road2 5a5f78|walk c9c3c6|walkD a9a3ad|curb e6e0dc|grey 8b93a7|greyD 5a6078|steel b7c0d0|black 1b1b26|dark 2a2c40|glass 6fb3cf|glassD 3c6f93|sea 1ea7b8|seaD 13869f|foam d8f6f2|rock 8d8794|rockD 6c6676|rust a8583a|nroad 23223c|nwalk 37315a|nbld 2c2750|nbld2 3a2f6b|nbld3 1f2b52|red e23b3b|green 35c46a|dsand e9d7a8|dsand2 dcc48f|dsand3 cbb07c|slab d8cfae|slab2 c9bd9a|slab3 b9ac8b|marb a9c4c9|marb2 8fb0ba|marb3 7898a6|marbD 587886|moss 4f9c84|csl 4b3f86|csl2 41367a|csl3 382d6c|crk 5a4a9c|crkD 3b2f72|crkL 7a68c4|asl 1b2c4c|asl2 172542|asl3 213556|ark 24375c|arkD 142039|arkL 35507c|hot ff4f9a|mag d63fae|vio 9a4fe0|tang ff7a2f|lem ffd23f|kelp 3f9d5a|kelpD 256f4d|kelpL 86cf5e|aqua 3fd0c0|bluf 3b9cf0|bluD 2c5fc0|shk 6f8fb0|shkD 4b678c|shkL dfe9f2|wreck 8a5f42|wreckD 5f3f2e|rustD 7d3f2a|ylw ffc21f|ylwD e0951a""".split('|')
+G="gWarm ffd58a|gCyan 5ff0ff|gPink ff62b8|gPurple a77bff|gLamp fff0c0|gRed ff5148|gGreen 6bff9c|gGold ffc94a|gWhite f2fbff|gWin ffcf7d|gTeal 3dffd0|gBlue 58a8ff|gHot ff4fb0|gOrange ff9a4a".split('|')
 PAL=[c.split() for c in C]+[c.split() for c in G]; IDX={n:i for i,(n,_) in enumerate(PAL)}; NG=len(C); N=16
 def tex(name,f):
     S=128; img=bpy.data.images.new(name,S,S); px=[0.,0.,0.,1.]*(S*S); k=S//N
@@ -14,12 +14,12 @@ def tex(name,f):
             for x in range(k): o=((i//N*k+y)*S+i%N*k+x)*4; px[o:o+3]=c
     img.pixels=px; img.filepath_raw=os.path.join(OUT,name+'.png'); img.file_format='PNG'; img.save(); img.pack(); return img
 class B:
-    def __init__(s): s.v=[];s.f=[];s.c=[];s.s=[];s.x=M.Identity(4)
+    def __init__(s): s.v=[];s.f=[];s.c=[];s.s=[];s.t=[];s.k=[0];s.x=M.Identity(4)
     def add(s,vs,fs,col,smooth=False):
         b=len(s.v); s.v+=[s.x@V(v) for v in vs]
-        for i,f in enumerate(fs): s.f.append([b+j for j in f]); s.c.append(col[i] if isinstance(col,(list,tuple)) else col); s.s.append(smooth)
+        for i,f in enumerate(fs): s.f.append([b+j for j in f]); s.c.append(col[i] if isinstance(col,(list,tuple)) else col); s.s.append(smooth); s.t.append(s.k[0])
     def at(s,x=0,y=0,z=0,ry=0,k=1,rx=0,rz=0):
-        o=B(); o.v,o.f,o.c,o.s=s.v,s.f,s.c,s.s; R=lambda a,ax:M.Rotation(math.radians(a),4,ax)
+        o=B(); o.v,o.f,o.c,o.s,o.t,o.k=s.v,s.f,s.c,s.s,s.t,s.k; R=lambda a,ax:M.Rotation(math.radians(a),4,ax)
         o.x=s.x@M.Translation((x,y,z))@R(ry,'Y')@R(rx,'X')@R(rz,'Z')@M.Scale(k,4); return o
     def quad(s,a,b,c,d,col): s.add([a,b,c,d],[(0,1,2,3)],col)
     def box(s,x,y,z,w,h,d,col,b=0.,top=None):
@@ -60,14 +60,16 @@ class B:
         """Extrudes a (z,y) outline along X."""
         n=len(pts); s.add([(x0,y,z) for z,y in pts]+[(x1,y,z) for z,y in pts],[tuple(range(n)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],col)
     def obj(s,name,sub):
-        me=bpy.data.meshes.new(name); me.from_pydata([(-v.x,-v.z,v.y) for v in s.v],[],s.f); me.materials.append(MAT); uv=me.uv_layers.new(name='UV')
-        for p,c,sm in zip(me.polygons,s.c,s.s):
-            p.use_smooth=sm; i=IDX[c]
+        me=bpy.data.meshes.new(name); me.from_pydata([(-v.x,-v.z,v.y) for v in s.v],[],s.f); me.materials.append(MAT); [me.materials.append(FLORA) for _ in(0,) if 1 in s.t]; uv=me.uv_layers.new(name='UV')
+        for p,c,sm,ty in zip(me.polygons,s.c,s.s,s.t):
+            p.use_smooth=sm; p.material_index=1 if ty==1 else 0; i=IDX[c]
             for l in p.loop_indices: uv.data[l].uv=((i%N+.5)/N,(i//N+.5)/N)
-        bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+        bm=bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
         # Lone quads have no inside, so orient them toward the road (up, then inward, then toward the runner).
         for f in bm.faces:
-            if all(len(e.link_faces)==1 for e in f.edges):
+            if s.t[f.index]==2:
+                if f.normal.z<0: f.normal_flip()
+            elif s.t[f.index]==0 and all(len(e.link_faces)==1 for e in f.edges):
                 n=f.normal; c=f.calc_center_median()
                 if (n.z<-.5) or (abs(n.z)<=.5 and abs(n.x)>.5 and n.x*c.x>0 and abs(c.x)>3) or (abs(n.y)>.5 and n.y<0): f.normal_flip()
         bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]); bm.to_mesh(me); bm.free()
@@ -76,129 +78,7 @@ class B:
         bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,sub,name+'.fbx'),use_selection=True,apply_scale_options='FBX_SCALE_ALL',bake_space_transform=True,bake_anim=False,mesh_smooth_type='FACE'); o.hide_render=True
         ALL[name]=(o,sum(len(p.vertices)-2 for p in me.polygons)); return o
 ALL={}
-# ---------------- props -----------------
-def windows(b,x,z,w,d,h,side,wins,fl=3.1,cw=2.0,y0=3.6):
-    """Window quads on the road-facing and runner-facing walls."""
-    r=RN; ix=x-side*(w/2+.03)
-    for f in range(int((h-y0-.6)/fl)):
-        y=y0+f*fl
-        k=max(1,int(d/cw))
-        for i in range(k): zc=z-d/2+(i+.5)*d/k; hw=d/k*.33; b.quad((ix,y,zc-hw),(ix,y,zc+hw),(ix,y+1.7,zc+hw),(ix,y+1.7,zc-hw),r.choice(wins))
-        k=max(1,int(w/cw)); zz=z-d/2-.03
-        for i in range(k): xc=x-w/2+(i+.5)*w/k; hw=w/k*.33; b.quad((xc-hw,y,zz),(xc+hw,y,zz),(xc+hw,y+1.7,zz),(xc-hw,y+1.7,zz),r.choice(wins))
-def building(b,side,z,w,d,h,col,trim,wins,shop=None,off=8.2,roof='flat'):
-    x=side*(off+w/2); b.box(x,0,z,w,h,d,col); b.box(x,h,z,w+.5,.45,d+.5,trim); windows(b,x,z,w,d,h,side,wins)
-    fx=x-side*w/2
-    if shop:
-        b.box(fx-side*.06,.2,z,.14,2.5,d*.82,shop[1]); b.box(fx-side*.7,2.8,z,1.5,.16,d*.88,shop[0]); 
-        n=max(3,int(d*.88/.9))
-        for i in range(0,n,2): zc=z-d*.44+(i+.5)*d*.88/n; b.box(fx-side*.72,2.83,zc,1.52,.17,d*.88/n,'white')
-        b.box(fx-side*.1,3.05,z,.2,.55,d*.5,shop[2],.05)
-    if roof=='tank': b.cyl(x,h+.4,z,1.1,2.0,'trunk',10); b.cyl(x,h+2.4,z,1.25,.9,'trunkD',10,.05)
-    elif roof=='ac': b.box(x-w*.2,h+.45,z,1.6,.9,1.6,'steel',.08); b.box(x+w*.2,h+.45,z+1,1.1,.7,1.2,'grey',.08)
-    elif roof=='garden':
-        for i in range(3): b.ball(x+(i-1)*w*.27,h+1.0,z+RN.uniform(-1,1),1.0,.8,1.0,RN.choice(['leaf','leafD','lime']),8,5)
-    elif roof=='mast': b.cyl(x,h+.4,z,.14,5,'steel',6,.04); b.ball(x,h+5.5,z,.2,.2,.2,'gRed',6,4)
-def tower(b,side,z,w,h,col,trim,glow,off=9.5):
-    x=side*(off+w/2); n=18; r=w/2; b.cyl(x,0,z,r*1.12,3.2,trim,n); b.cyl(x,3.2,z,r,h-3.2,col,n,r*.82)
-    for y in range(5,int(h)-1,3): k=1-.18*(y-3.2)/(h-3.2); b.ring(x,y,z,r*k+.02,.13,glow if (y//3)%2 else trim,'y',n,4)
-    b.cyl(x,h,z,r*.86,.5,trim,n); b.cyl(x,h+.5,z,r*.5,1.6,col,n,r*.1); b.cyl(x,h+2,z,.09,4,'steel',6,.03); b.ball(x,h+6,z,.2,.2,.2,'gRed',6,4)
-def tree(b,x,z,k=1,cs=('leaf','leafD','lime')):
-    b.tube([(x,0,z),(x+.05,1.1*k,z),(x,2.0*k,z)],[.17*k,.12*k,.1*k],'trunk',7)
-    for dx,y,dz,r,c in((0,2.7,0,1.05,0),(.6,2.35,.3,.7,1),(-.55,2.45,-.3,.75,1),(.1,3.3,-.1,.7,2)): b.ball(x+dx*k,y*k,z+dz*k,r*k,r*.86*k,r*k,cs[c],9,6)
-def palm(b,x,z,k=1,lean=.7):
-    top=V((x+lean*k,5.2*k,z)); b.tube([(x,0,z),(x+lean*.2*k,1.8*k,z),(x+lean*.55*k,3.6*k,z),top],[.24*k,.17*k,.14*k,.12*k],'trunk',7)
-    for i in range(8):
-        a=i*math.pi/4+.2; d=V((math.cos(a),0,math.sin(a))); s=V((-d.z,0,d.x)); p=[top+d*r*k+V((0,y*k,0)) for r,y in((0,.05),(.9,.42),(1.8,.15),(2.5,-.7))]; w=[.12,.42,.36,.03]
-        vs=[]; 
-        for q,ww in zip(p,w): vs+=[q-s*ww*k-V((0,.13*k,0)),q,q+s*ww*k-V((0,.13*k,0))]
-        fs=[(j*3+e,j*3+e+1,j*3+e+4,j*3+e+3) for j in range(3) for e in(0,1)]; c='palm' if i%2 else 'leaf'
-        b.add(vs,fs,c); b.add([v-V((0,.03,0)) for v in vs],[f[::-1] for f in fs],'leafD')
-    for i in range(3): b.ball(top.x+.2*k*math.cos(i*2.1),top.y-.15*k,top.z+.2*k*math.sin(i*2.1),.16*k,.17*k,.16*k,'trunkD',6,4)
-def lamp(b,side,z,col='greyD',glow='gLamp',x=4.55):
-    X=side*x; b.cyl(X,0,z,.16,.4,col,8); b.tube([(X,.3,z),(X,4.9,z),(X-side*.35,5.45,z),(X-side*1.2,5.6,z)],[.08,.065,.06,.05],col,7); b.box(X-side*1.35,5.46,z,.85,.14,.34,col,.04); b.box(X-side*1.35,5.4,z,.7,.07,.26,glow)
-def bench(b,side,z,c='wood'):
-    x=side*6.6
-    for i in range(3): b.box(x+side*(i*.19-.2),.45,z,.15,.07,1.8,c)
-    for i in range(2): b.box(x+side*.32,.7+i*.22,z,.06,.16,1.8,c)
-    for e in(-.7,.7): b.box(x,0,z+e,.5,.45,.09,'greyD')
-def planter(b,x,z,l=2.2,c='walk',f=('pink','gold','coral')):
-    b.box(x,0,z,.95,.55,l,c,.07); n=int(l/.45)
-    for i in range(n): b.ball(x+RN.uniform(-.12,.12),.72,z-l/2+(i+.5)*l/n,.34,.32,.3,RN.choice(['leaf','leafD','lime']),7,4); b.ball(x+RN.uniform(-.25,.25),1.0,z-l/2+(i+.5)*l/n,.1,.1,.1,RN.choice(f),6,3)
-def billboard(b,side,z,style,y=5,glow=False):
-    """Original abstract poster art."""
-    x=side*8.6; b.cyl(x,0,z,.17,y,'greyD',8); g=b.at(x,y,z,side*24); w,h=5.6,3.2; g.box(0,0,.14,w+.3,h+.3,.22,'greyD',.05); f=lambda x0,y0,x1,y1,c,o:g.quad((x0,y0,-o),(x1,y0,-o),(x1,y1,-o),(x0,y1,-o),c)
-    def disc(cx,cy,r,c,o,a0=0,a1=360): n=18; g.add([(cx,cy,-o)]+[(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cy+r*math.sin(math.radians(a0+(a1-a0)*i/n)),-o) for i in range(n+1)],[(0,i+1,i+2) for i in range(n)],c)
-    L,Rr,Bt,T=-w/2,w/2,.15,h+.15
-    if style==0: f(L,Bt,Rr,T,'gGold' if glow else 'gold',0); disc(0,1.3,1.15,'gPink' if glow else 'coral',.02,0,180); [f(L,Bt+i*.3,Rr,Bt+i*.3+.16,'turq' if i%2 else 'teal',.03) for i in range(4)]
-    elif style==1: f(L,Bt,Rr,T,'purple',0); [disc(-1.7+i*1.15,1.75,.75-.1*i,c,.02+.01*i) for i,c in enumerate(['gCyan','gGold','gPink','gWhite'] if glow else ['cyan','gold','coral','white'])]
-    elif style==2: f(L,Bt,Rr,T,'turq',0); [g.add([(L+i*1.4,Bt,-.02),(L+i*1.4+1.4,Bt,-.02),(L+i*1.4+.7,Bt+1.2+.5*(i%2),-.02)],[(0,1,2)],['coral','gold','pink','orange'][i]) for i in range(4)]; disc(1.7,2.6,.42,'white',.03)
-    else: f(L,Bt,Rr,T,'navy',0); [g.add([(L+.5+i*1.1,Bt+.4,-.02),(L+1.2+i*1.1,Bt+.4,-.02),(L+2.0+i*1.1,1.75,-.02),(L+1.2+i*1.1,3.05,-.02),(L+.5+i*1.1,3.05,-.02),(L+1.3+i*1.1,1.75,-.02)],[(0,1,2,5),(5,2,3,4)],(['gPink','gPurple','gCyan'] if glow else ['coral','orange','gold'])[i]) for i in range(3)]
-def sign(b,side,z,c='turq'): x=side*4.7; b.cyl(x,0,z,.05,2.7,'steel',6); b.box(x,2.3,z,.9,.9,.08,c,.03); b.add([(x-.22,2.5,z-.06),(x+.1,2.5,z-.06),(x+.28,2.75,z-.06),(x+.1,3.0,z-.06),(x-.22,3.0,z-.06),(x-.04,2.75,z-.06)],[(0,1,2,5),(5,2,3,4)],'white')
-def rail(b,x,c='white',y=.9,n=8):
-    b.box(x,y,20,.12,.1,40,c); b.box(x,y*.5,20,.08,.08,40,c)
-    for i in range(n): b.box(x,0,2.5+i*40/n,.12,y,.12,c)
-def container(b,x,y,z,c,l=6): b.box(x,y,z,2.4,2.5,l,c,.05); [b.box(x,y+.2,z-l/2+.5+i*.75,2.5,2.1,.18,c) for i in range(int(l/.75))]
-def road(b,c='asphalt',line='white',walk='walk',curb='curb',edge='gold',ww=4.3,ground=None):
-    b.quad((-3.75,0,0),(3.75,0,0),(3.75,0,40),(-3.75,0,40),c)
-    for x in(-1.2,1.2):
-        for i in range(10): b.quad((x-.06,.012,i*4+.8),(x+.06,.012,i*4+.8),(x+.06,.012,i*4+2.8),(x-.06,.012,i*4+2.8),line)
-    for s in(-1,1):
-        b.quad((s*3.52-.05,.012,0),(s*3.52+.05,.012,0),(s*3.52+.05,.012,40),(s*3.52-.05,.012,40),edge); b.box(s*3.87,0,20,.26,.17,40,curb)
-        if walk:
-            b.box(s*(4+ww/2),0,20,ww,.14,40,walk)
-            for i in range(10): b.quad((s*(4+ww/2)-ww/2,.147,i*4),(s*(4+ww/2)+ww/2,.147,i*4),(s*(4+ww/2)+ww/2,.147,i*4+.07),(s*(4+ww/2)-ww/2,.147,i*4+.07),'walkD' if walk=='walk' else curb)
-        if ground: b.quad((s*8,-.03,0),(s*60,-.03,0),(s*60,-.03,40),(s*8,-.03,40),ground)
-def tracks(b,bed='rock',tie='trunkD',rl='steel'):
-    b.quad((-3.75,0,0),(3.75,0,0),(3.75,0,40),(-3.75,0,40),bed)
-    for l in(-2.4,0,2.4):
-        for i in range(32): b.box(l,0,i*1.25+.4,1.75,.05,.34,tie)
-        for e in(-.6,.6): b.box(l+e,.04,20,.09,.09,40,rl)
-def parked(b,side,z,c): car(b.at(side*5.6,.14,z-2),c)
-# ---------------- vehicles: near edge at z=0, nose toward the runner -----------------
-def wheels(b,zs,hw,r=.42):
-    for z in zs:
-        for s in(-1,1): b.tube([(s*(hw-.3),r,z),(s*hw,r,z)],[r,r],'black',14); b.tube([(s*hw,r,z),(s*(hw+.03),r,z)],[r*.56,r*.5],'steel',10)
-def lights(b,hw,y,z=-.02):
-    for s in(-1,1): b.box(s*(hw-.3),y,z,.42,.22,.08,'gLamp',.03)
-def car(b,c,taxi=False):
-    b.box(0,.32,2.1,1.85,.62,4.2,c,.17); b.prism([(1.05,.9),(1.6,1.45),(3.0,1.45),(3.75,.9)],-.74,.74,'glassD'); b.box(0,1.42,2.3,1.42,.09,1.45,c,.04)
-    for s in(-1,1):
-        b.prism([(1.0,.9),(1.55,1.46),(1.68,1.46),(1.16,.9)],s*.7-.07,s*.7+.07,c); b.prism([(2.95,1.46),(3.05,1.46),(3.85,.9),(3.65,.9)],s*.7-.07,s*.7+.07,c); b.box(s*1.0,.95,1.25,.2,.14,.12,c,.03)
-    wheels(b,(.85,3.35),.95,.36); lights(b,.93,.6); b.box(0,.38,-.03,1.0,.2,.08,'dark',.02); [b.box(s*.65,.65,4.2,.35,.16,.06,'gRed') for s in(-1,1)]
-    if taxi: b.box(0,1.5,2.2,.55,.22,.25,'gGold',.04)
-def bus(b,c,c2,glow='gWarm'):
-    b.box(0,.35,4.5,2.12,2.25,9,c,.16); b.box(0,.72,4.5,2.17,.28,8.7,c2); b.quad((-.88,1.25,-.02),(.88,1.25,-.02),(.88,2.2,-.02),(-.88,2.2,-.02),'glassD'); b.box(0,2.24,-.01,1.35,.24,.07,glow,.02)
-    for s in(-1,1):
-        for i in range(6): z=1.0+i*1.36; b.box(s*1.05,1.3,z,.06,.82,1.12,'glass')
-        b.box(s*1.2,1.7,.25,.14,.4,.1,'dark',.03)
-    wheels(b,(1.7,7.2),1.08); lights(b,1.02,.72); b.box(0,.38,-.04,1.9,.2,.1,'dark',.03); b.box(0,2.58,5,1.4,.06,3.6,c2)
-def truck(b,c,c2):
-    b.box(0,.45,.95,2.05,1.95,1.85,c,.2); b.quad((-.82,1.3,-.02),(.82,1.3,-.02),(.82,2.05,-.02),(-.82,2.05,-.02),'glassD'); b.box(0,.42,5.4,1.7,.25,7,'dark'); b.box(0,.68,5.5,2.12,1.92,6.9,c2,.06)
-    for i in range(8): b.box(0,.8,2.3+i*.86,2.18,1.68,.12,c2)
-    b.box(0,.62,-.05,1.3,.45,.07,'dark',.02); [b.box(s*1.075,1.1,5.5,.06,.7,3.2,'white') for s in(-1,1)]; [b.box(s*1.1,1.35,5.5,.06,.2,3.2,c) for s in(-1,1)]; wheels(b,(1.0,6.4,7.5),1.06); lights(b,1.0,.66)
-def tram(b,c,c2):
-    b.prism([(0,.5),(0,1.1),(.55,2.45),(.8,2.6),(9,2.6),(9,.3),(.2,.3)],-1.05,1.05,c); b.add([(-.85,1.2,.02),(.85,1.2,.02),(.75,2.15,.41),(-.75,2.15,.41)],[(0,1,2,3)],'glassD'); b.box(0,.62,-.02,1.9,.14,.07,'gCyan')
-    for s in(-1,1): b.box(s*1.05,1.3,5,.07,.75,7.3,'glass'); b.box(s*1.06,.75,5,.06,.2,7.9,c2); [b.box(s*1.07,.45,z,.05,1.75,.09,c2) for z in(2.6,3.9,6.2,7.5)]
-    lights(b,1.0,.86,.02); b.box(0,.05,4.6,1.7,.3,7.6,'dark')
-def rampv(b,c,c2,cont):
-    n=8; b.prism([(0,0),(5,2.6),(5,2.2),(.6,0)],-1.02,1.02,c)
-    for i in range(1,n): z=i*5/n; b.at(0,z*.52+.015,z,0,1,-27.5).box(0,0,0,1.7,.04,.16,c2)
-    for s in(-1,1): b.prism([(0,.0),(0,.13),(5,2.73),(5,2.55)],s*1.02-.05,s*1.02+.05,c2); b.box(s*.85,0,4.4,.16,2.1,.16,'greyD')
-    b.box(0,.45,9.5,2.1,.3,9,'dark',.04); b.box(0,.75,9.5,2.1,1.85,8.9,cont,.05,'walk'); [b.box(0,.85,5.6+i*.95,2.16,1.6,.14,cont) for i in range(9)]; wheels(b,(6.2,11.8,12.8),1.06)
-def stripes(b,x,y,z,w,h,d,a,c,n=7):
-    for i in range(n): b.box(x-w/2+(i+.5)*w/n,y,z,w/n,h,d,a if i%2 else c)
-def jump_a(b): stripes(b,0,.42,.3,1.9,.42,.16,'white','coral'); [b.box(s*.75,0,.3,.13,.9,.13,'greyD',.02) for s in(-1,1)]; [b.box(s*.75,0,.3,.24,.09,.6,'greyD',.03) for s in(-1,1)]; [b.ball(s*.75,.98,.3,.1,.09,.1,'gGold',8,4) for s in(-1,1)]
-def jump_b(b): b.box(0,0,.3,1.9,.5,.6,'curb',.12); b.box(0,.45,.3,1.75,.36,.34,'curb',.1); [b.box(-.7+i*.47,.52,.12,.24,.2,.05,'orange') for i in range(4)]
-def jump_c(b):
-    for x in(-.68,0,.68): b.box(x,0,.3,.52,.06,.52,'dark',.02); b.cyl(x,.05,.3,.2,.26,'orange',10,.14); b.cyl(x,.31,.3,.14,.17,'white',10,.1); b.cyl(x,.48,.3,.1,.3,'orange',10,.03)
-    stripes(b,0,.6,.3,1.9,.16,.07,'gold','black',9)
-def slide_a(b): [b.box(s*.98,0,.3,.16,2.45,.22,'greyD',.03) for s in(-1,1)]; b.box(0,1.12,.3,2.06,1.1,.18,'coral',.05); [b.add([(-.6+i*.5,1.4,.19),(-.35+i*.5,1.4,.19),(-.1+i*.5,1.67,.19),(-.35+i*.5,1.94,.19),(-.6+i*.5,1.94,.19),(-.35+i*.5,1.67,.19)],[(0,1,2,5),(5,2,3,4)],'cream') for i in range(3)]; b.box(0,2.3,.3,2.12,.18,.26,'gold',.04)
-def slide_b(b): [b.box(s*.95,0,.3,.18,1.5,.3,'greyD',.03) for s in(-1,1)]; b.tube([(-1.12,1.5,.3),(1.12,1.5,.3)],[.36,.36],'turq',16); [b.tube([(x-.08,1.5,.3),(x+.08,1.5,.3)],[.43,.43],'gold',16) for x in(-.92,0,.92)]; b.box(0,1.95,.3,.1,.4,.1,'greyD'); b.ring(0,2.35,.3,.18,.05,'coral','z',12,5)
-def slide_c(b): [b.box(s*.98,0,.3,.14,2.5,.16,'navy',.02) for s in(-1,1)]; [stripes(b,0,1.1+i*.44,.3,1.9,.2,.1,'gold','black',9) for i in range(3)]; [b.ball(s*.98,2.58,.3,.13,.13,.13,'gRed',8,5) for s in(-1,1)]
-def block_a(b): [b.box(x,y,.8,w,h,1.4,c,.06) for x,y,w,h,c in((-.5,0,.98,1.15,'wood'),(.5,0,.98,1.15,'sandD'),(0,1.17,1.5,1.2,'wood'))]; [b.box(x,y+.12,.07,w-.2,.1,.04,'trunk') for x,y,w in((-.5,0,.98),(.5,0,.98),(-.5,.75,.98),(.5,.75,.98),(0,1.17,1.5),(0,2.0,1.5))]
-def block_b(b): b.box(0,.1,.85,1.9,.5,1.5,'dark',.12); [b.tube([(s*.95,.33,.2),(s*.95,.33,1.5)],[.33,.33],'black',10) for s in(-1,1)]; b.box(0,.62,.9,1.6,1.0,1.2,'gold',.12); b.box(.2,1.6,1.0,1.0,.95,.9,'glassD',.05); b.box(.2,2.5,1.0,1.15,.12,1.05,'gold',.04); b.tube([(-.6,1.3,.6),(-.65,2.5,.45),(-.55,1.9,.05)],[.13,.11,.09],'goldD',8); b.box(-.55,1.35,.1,.55,.55,.35,'greyD',.06); b.ball(.2,2.72,1.0,.13,.13,.13,'gRed',8,4)
-def block_c(b): b.box(0,0,.8,1.95,2.5,1.5,'purple',.12); b.quad((-.78,.5,.04),(.78,.5,.04),(.78,2.0,.04),(-.78,2.0,.04),'gCyan'); [b.box(-.52+(i%3)*.52,.62+(i//3)*.45,.03,.26,.32,.03,['coral','gold','lime','pink'][i%4]) for i in range(9)]; b.box(0,2.1,.03,1.5,.28,.06,'gPink',.02)
+# ---------------- items -----------------
 def coin(b): b.tube([(0,0,-.055),(0,0,.055)],[.36,.36],'goldD',26); b.ring(0,0,0,.355,.055,'gGold','z',26,8); [b.add([(0,.24*1,s*.075)]+[(.24*math.sin(a)*k,.24*math.cos(a)*k,s*.075) for a,k in[(i*math.pi/5,1 if i%2==0 else .45) for i in range(10)]],[(0,i+1,(i+1)%10+1) for i in range(0)]+[tuple(range(1,11))],'yellow') for s in(-1,1)]
 def bubble(b,c): b.ring(0,.0,0,.62,.035,c,'z',28,6); b.ring(0,0,0,.62,.035,c,'y',28,6)
 def magnet(b): b.ring(0,.05,0,.27,.105,'coral','z',14,10,180,360); [b.tube([(s*.27,.05,0),(s*.27,.24,0)],[.105,.105],'coral',10) for s in(-1,1)]; [b.tube([(s*.27,.24,0),(s*.27,.38,0)],[.107,.107],'white',10) for s in(-1,1)]
@@ -223,160 +103,311 @@ def board(b,style):
     if style==3: [b.prism([(-.5+i*.4,.115),(-.3+i*.4,.13),(-.15+i*.4,.115)],-.2,.2,'navy') for i in range(3)]; [b.box(s*.38,.03,-.62,.18,.05,.34,'navy',.02) for s in(-1,1)]
     if style==4: b.ring(0,.115,0,.2,.016,'gCyan','y',24,5); b.ring(0,.115,0,.1,.014,'gPurple','y',18,5); b.box(0,.112,.5,.03,.014,.5,'gCyan'); b.box(0,.112,-.5,.03,.014,.5,'gCyan')
     for z in(-.48,.48): b.cyl(0,-.09,z,.13,.09,'greyD',14,.18); b.cyl(0,-.105,z,.1,.02,g,14)
-def drone(b):
-    b.ball(0,0,0,.5,.34,.46,'navy',20,10); b.ball(0,.06,.02,.44,.32,.4,'white',20,8); b.box(0,-.06,.36,.62,.2,.22,'black',.07); [b.ball(s*.15,.04,.47,.07,.06,.03,'gRed',10,5) for s in(-1,1)]
-    for s in(-1,1): b.tube([(s*.4,.05,0),(s*.78,.14,0)],[.07,.05],'greyD',8); b.ring(s*1.02,.16,0,.27,.045,'coral','y',20,7); b.cyl(s*1.02,.1,0,.07,.13,'greyD',8); b.box(s*1.02,.2,0,.5,.015,.05,'steel'); b.tube([(s*.22,-.28,.1),(s*.3,-.5,.22),(s*.18,-.62,.34)],[.045,.04,.03],'greyD',7)
-    b.cyl(0,.32,0,.03,.2,'greyD',6); b.ball(0,.55,0,.07,.07,.07,'gCyan',8,5)
-# ---------------- environments -----------------
-def e_future(b,v):
-    road(b,'road2','white','curb','white','gCyan',ground='leaf'); w=['glass','glass','glassD','sky','gWhite']
+def gem(b):
+    n=8; R=[(.0,.0),(.0,.42)]; ring=lambda r,y:[(r*math.cos(2*math.pi*(i+.5)/n),y,r*math.sin(2*math.pi*(i+.5)/n)) for i in range(n)]
+    vs=[(0,-.44,0)]+ring(.4,.1)+ring(.25,.32); f=[(0,1+i,1+(i+1)%n) for i in range(n)]+[(1+i,1+n+i,1+n+(i+1)%n,1+(i+1)%n) for i in range(n)]+[tuple(1+n+i for i in range(n))]
+    b.add(vs,f,[('gHot','mag')[i%2] for i in range(n)]+[('pink','gHot','hot')[i%3] for i in range(n)]+['gPink'])
+def shieldicon(b,z=0):
+    P=[(0,.42),(.2,.36),(.36,.3),(.36,-.02),(.24,-.26),(0,-.44)]; O=P+[(-x,y) for x,y in P[-2:0:-1]]; n=len(O)
+    for k,d,c,e in((1,.07,'white','steel'),(.8,.1,'bluf','bluD')): b.add([(x*k,y*k,z+s*d) for s in(-1,1) for x,y in O],[tuple(range(n)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],[c,c]+[e]*n)
+    for s in(-1,1): b.box(0,-.2,z+s*.11,.09,.42,.03,'gCyan'); b.box(0,-.03,z+s*.11,.34,.09,.03,'gCyan')
+def rocket(b): b.tube([(0,-.3,0),(0,-.2,0),(0,.1,0),(0,.3,0),(0,.46,0)],[.12,.17,.18,.12,.01],'white',14); b.tube([(0,.22,0),(0,.32,0),(0,.47,0)],[.155,.11,.005],'coral',14); b.ring(0,-.18,0,.17,.03,'gold','y',14,5); b.ball(0,.08,-.17,.07,.07,.03,'gCyan',10,5); b.ball(0,.08,.17,.07,.07,.03,'gCyan',10,5); [b.prism([(-.0,-.3),(-.0,.0),(.0,.0)],0,0,'coral') if False else b.at(0,0,0,a).box(.23,-.32,0,.14,.26,.05,'coral',.02) for a in(0,120,240)]; b.tube([(0,-.3,0),(0,-.52,0)],[.1,.01],'gOrange',10)
+# ---------------- reef life: static pieces and swaying plants -----------------
+def R(a,c): return RN.uniform(a,c)
+def rock(b,x,y,z,rx,ry,rz,c,n=7,m=4):
+    """Faceted boulder."""
+    q=[1+.32*(RN.random()-.5) for _ in range((m+1)*n)]; vs=[]
+    for i in range(m+1):
+        a=-1.3+2.6*i/m
+        for k in range(n): t=2*math.pi*(k+.5*(i%2))/n; w=q[i*n+k]; vs.append((x+math.cos(a)*math.cos(t)*rx*w,y+math.sin(a)*ry*w,z+math.cos(a)*math.sin(t)*rz*w))
+    b.add(vs,[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(m) for k in range(n)]+[tuple(range(n)),tuple(range(m*n,m*n+n))],c)
+def branch(b,x,y,z,k,c,tip,d=3):
+    """Staghorn coral."""
+    def grow(p,dr,r,l,n):
+        q=p+dr*l; b.tube([p,p.lerp(q,.5)+V((R(-.05,.05),0,R(-.05,.05)))*k,q],[r,r*.85,r*.66],c if n else tip,5,n==0)
+        if n: [grow(q,(dr+V((R(-.9,.9),R(.0,.5),R(-.9,.9)))).normalized(),r*.68,l*R(.6,.82),n-1) for _ in range(2 if n<d else 3)]
+    grow(V((x,y,z)),V((R(-.15,.15),1,R(-.15,.15))).normalized(),.15*k,.55*k,d)
+def brain(b,x,y,z,k,c,c2): b.ball(x,y+.2*k,z,k,.8*k,k,c,12,6); [b.at(x,y+.2*k,z,i*45).ring(0,0,0,k*.985,.05*k,c2,'z',14,4,12,168) for i in range(4)]
+def sponge(b,x,y,z,k,c,g):
+    for i in range(RN.choice([3,4,5])): a=i*1.4+R(0,.6); r=R(.13,.2)*k; h=R(.6,1.7)*k; px,pz=x+math.cos(a)*.3*k,z+math.sin(a)*.3*k; b.tube([(px,y,pz),(px+math.cos(a)*.1*k,y+h*.6,pz+math.sin(a)*.1*k),(px+math.cos(a)*.16*k,y+h,pz+math.sin(a)*.16*k)],[r*.75,r,r*1.18],c,8); b.ball(px+math.cos(a)*.16*k,y+h,pz+math.sin(a)*.16*k,r*.85,.05*k,r*.85,g,8,3)
+def table(b,x,y,z,k,c,c2):
+    h=y
+    for i in range(3): h+=R(.35,.55)*k; r=(1.1-.27*i)*k; q=R(-.2,.2)*k; b.tube([(x,h-.5*k,z),(x+q,h,z)],[.13*k,.1*k],c2,6); b.tube([(x+q,h,z),(x+q,h+.1*k,z)],[r*.85,r],c,11)
+def fan(b,x,y,z,k,c,c2,ry=None):
+    b.k[0]=1; g=b.at(x,y,z,R(-50,50) if ry is None else ry); n=9
+    pts=[(math.sin(-1.15+2.3*i/n)*k*(1+.12*(i%2)),math.cos(-1.15+2.3*i/n)*k*1.25*(1+.12*(i%2))+.1,.06*math.sin(i*2)) for i in range(n+1)]
+    for q,cc in((1,c),(.72,c2)): vs=[(0,0,0)]+[(px*q,py*q,pz-(.02 if q<1 else 0)) for px,py,pz in pts]; g.add(vs,[(0,i+1,i+2) for i in range(n)],cc)
+    b.k[0]=0
+def kelp(b,x,y,z,h,c,c2,w=.2):
+    b.k[0]=1; a=R(0,3); dx,dz=math.cos(a)*w,math.sin(a)*w; n=max(4,int(h/.8)); vs=[]
+    for i in range(n+1): t=i/n; q=1 if 0<i<n else .25; o=math.sin(i*1.3+a)*.14; vs+=[(x-dx*q+o,y+t*h,z-dz*q),(x+dx*q+o,y+t*h,z+dz*q)]
+    b.add(vs,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)],[(c,c2)[i%2] for i in range(n)]); b.k[0]=0
+def grass(b,x,y,z,k,c,n=7):
+    b.k[0]=1
+    for i in range(n): a=R(0,6.28); d=R(.05,.3)*k; h=R(.35,.95)*k; px,pz=x+math.cos(a)*d,z+math.sin(a)*d; b.add([(px-.045*k,y,pz),(px+.045*k,y,pz),(px+math.cos(a)*.18*k,y+h,pz+math.sin(a)*.18*k)],[(0,1,2)],c if i%3 else 'kelpL')
+    b.k[0]=0
+def anemone(b,x,y,z,k,c,g):
+    b.cyl(x,y,z,.26*k,.22*k,c,9,.32*k); b.k[0]=1
+    for i in range(9): a=i*2.4; r=.24*k*math.sqrt((i+.5)/9); d=V((math.cos(a),0,math.sin(a))); p=V((x,y+.2*k,z))+d*r; q=p+d*.16*k+V((0,.42*k,0)); b.tube([p,(p+q)/2+d*.04*k,q],[.05*k,.045*k,.03*k],c,4,False); b.ball(q.x,q.y,q.z,.06*k,.06*k,.06*k,g,5,3)
+    b.k[0]=0
+def star(b,x,y,z,k,c): b.add([(x,y+.1*k,z)]+[(x+math.sin(i*math.pi/5)*k*(.42 if i%2==0 else .16),y+.02,z+math.cos(i*math.pi/5)*k*(.42 if i%2==0 else .16)) for i in range(10)],[(0,i+1,(i+1)%10+1) for i in range(10)],c)
+def shell(b,x,y,z,k,c): [b.at(x,y,z,R(0,360),k,-35).ball((i-2)*.09,.16-.035*abs(i-2),0,.07,.2-.03*abs(i-2),.05,c if i%2 else 'white',6,4) for i in range(5)]
+def crystal(b,x,y,z,h,r,c,c2,tilt=0,ry=0):
+    g=b.at(x,y,z,ry,1,0,tilt); n=6; ring=lambda q,yy:[(q*math.cos(2*math.pi*i/n),yy,q*math.sin(2*math.pi*i/n)) for i in range(n)]
+    g.add(ring(r*.8,-.2*h)+ring(r,h*.72)+[(0,h,0)],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]+[(n+i,n+(i+1)%n,2*n) for i in range(n)]+[tuple(range(n))],[(c,c2)[i%2] for i in range(n)]+[(c2,c)[i%2] for i in range(n)]+[c2])
+def cluster(b,x,y,z,k,c,c2,n=6):
+    for i in range(n): a=i*2.4; d=.28*k*math.sqrt(i); crystal(b,x+math.cos(a)*d,y,z+math.sin(a)*d,k*R(.8,1.25)*(1.7-.16*i),k*.2*(1.25-.09*i),c,c2,-math.degrees(.09*i)*1.6,-math.degrees(a))
+def column(b,x,y,z,h,c,c2,r=.42,broken=False):
+    b.box(x,y,z,r*2.9,.28,r*2.9,c2,.04); b.cyl(x,y+.28,z,r*1.25,.2,c,12); b.tube([(x,y+.46,z),(x,y+h*.5,z),(x,y+h,z)],[r,r*.96,r*.84],c,12); [b.ring(x,y+.46+(h-.5)*i/4,z,r*(.99-.035*i),.035,c2,'y',12,4) for i in range(1,4)]
+    if broken: rock(b,x,y+h,z,r*.85,.22,r*.85,c2,7,3)
+    else: b.cyl(x,y+h,z,r*.9,.22,c2,12,r*1.4); b.box(x,y+h+.2,z,r*3,.25,r*3,c,.04)
+def arch(b,z,c,c2,g,R0=5.6,y=2.2,w=1.5,runes=True):
+    """Ruined arch across the whole track."""
+    for s in(-1,1): b.box(s*R0,0,z,1.5,y,w+.3,c,.08,c2); b.box(s*R0,y-.2,z,1.9,.35,w+.6,c2,.06)
+    n=13
+    for i in range(n):
+        a=math.pi*(i+.5)/n; h=b.at(math.cos(a)*R0,y+math.sin(a)*R0*.92,z,0,1,0,math.degrees(a)-90); h.box(0,-.62,0,1.3,1.22,w*(1.12 if i==n//2 else 1),c if i%2 else c2,.07)
+        if runes and i%2: h.box(0,-.25,-w*.5-.03,.3,.42,.06,g,.02)
+    h=b.at(0,y+R0*.92,z); h.box(0,-.2,0,1.8,1.1,w*1.3,c2,.1); h.tube([(0,.35,-w*.68),(0,.35,-w*.6)],[.34,.34],g,6)
+def house(b,x,z,w,d,h,c,c2,g,side,roof=0):
+    b.box(x,0,z,w,h,d,c,.06); b.box(x,h,z,w+.5,.35,d+.5,c2,.05); ix=x-side*(w/2+.03)
+    for f in range(max(1,int((h-1.6)/2.3))):
+        y=1.5+f*2.3
+        for i in range(max(1,int(d/2.1))): k=max(1,int(d/2.1)); zc=z-d/2+(i+.5)*d/k; cc=g if RN.random()<.42 else 'marbD'; b.quad((ix,y,zc-.38),(ix,y,zc+.38),(ix,y+1.0,zc+.38),(ix,y+1.0,zc-.38),cc); b.add([(ix,y+1.0,zc-.38),(ix,y+1.0,zc+.38),(ix,y+1.42,zc)],[(0,1,2)],cc)
+        for i in range(max(1,int(w/2.3))): k=max(1,int(w/2.3)); xc=x-w/2+(i+.5)*w/k; zz=z-d/2-.03; cc=g if RN.random()<.4 else 'marbD'; b.quad((xc-.38,y,zz),(xc+.38,y,zz),(xc+.38,y+1.2,zz),(xc-.38,y+1.2,zz),cc)
+    if roof==0: r=min(w,d)*.46; b.tube([(x,h+.3+math.sin(a)*r*1.1,z) for a in[.0,.35,.7,1.05,1.35,1.55]],[r*math.cos(a)+.02 for a in[.0,.35,.7,1.05,1.35,1.55]],c2,14); b.cyl(x,h+.3+r*1.05,z,.12,1.5,'gold',6,.02)
+    elif roof==1: b.tube([(x,h+.3,z),(x,h+.3+w*1.15,z)],[w*.56,.03],c2,8); b.ball(x,h+.4+w*1.15,z,.18,.18,.18,g,6,4)
+    elif roof==2: [column(b,x+(i-.5)*w*.6,h+.3,z+(j-.5)*d*.6,2.2,c,c2,.22,RN.random()<.5) for i in(0,1) for j in(0,1)]
+def spire(b,x,z,r,h,c,c2,g):
+    b.tube([(x,0,z),(x,h*.7,z)],[r,r*.8],c,10); b.tube([(x,h*.7,z),(x,h*.74,z),(x,h*.76,z)],[r*.8,r*1.12,r*1.05],c2,10); b.tube([(x,h*.76,z),(x,h,z)],[r*1.0,.04],c2,10); b.ball(x,h,z,.22,.22,.22,g,6,4)
+    for y in range(3,int(h*.66),3): [b.box(x+math.cos(a)*r*.93,y,z+math.sin(a)*r*.93,.34,.95,.34,g if RN.random()<.6 else 'marbD') for a in(0,1.57,3.14,4.71)]
+# ---------------- ground -----------------
+def hgt(x,z,amp):
+    t=2*math.pi*z/40; d=max(0,abs(x)-5.2); return amp*(min(1,d/7)*(.55+.45*math.sin(t*2+x*.55)+.35*math.cos(t*3-x*.31))+max(0,abs(x)-13)*.17*(1.1+.5*math.sin(t+x*.21)))-.06
+def terrain(b,cs,amp=1.):
+    """Dunes beside the track. The height repeats every 40 m, so all pieces join without a seam."""
+    xs=[3.7,4.4,5.4,6.8,8.6,11,14,18,23,30,40]; nz=16; b.k[0]=2
     for s in(-1,1):
-        z=5
+        vs=[(s*x,hgt(s*x,40*j/nz,amp) if i else -.02,40*j/nz) for i,x in enumerate(xs) for j in range(nz+1)]; w=nz+1; fs=[];cl=[]
+        for i in range(len(xs)-1):
+            for j in range(nz): fs.append((i*w+j,i*w+j+1,(i+1)*w+j+1,(i+1)*w+j)); cl.append(cs[(i*7+j*5+(i*j)%3+(s>0))%len(cs)])
+        b.add(vs,fs,cl,True)
+    b.k[0]=0
+def path(b,cs,gap,line,edge,kerb,glow):
+    b.quad((-3.75,-.03,0),(3.75,-.03,0),(3.75,-.03,40),(-3.75,-.03,40),gap); b.k[0]=2
+    for l in(-1,0,1):
+        for j in range(16):
+            z=j*2.5; o=.05; b.quad((l*2.4-1.2+o,0,z+o),(l*2.4+1.2-o,0,z+o),(l*2.4+1.2-o,0,z+2.5-o),(l*2.4-1.2+o,0,z+2.5-o),cs[(j*5+l*3+j//3)%len(cs)])
+    for s in(-1,1):
+        for j in range(10): b.quad((s*1.2-.055,.014,j*4+.7),(s*1.2+.055,.014,j*4+.7),(s*1.2+.055,.014,j*4+2.6),(s*1.2-.055,.014,j*4+2.6),line)
+        b.quad((s*3.62-.12,.012,0),(s*3.62+.12,.012,0),(s*3.62+.12,.012,40),(s*3.62-.12,.012,40),edge)
+    b.k[0]=0
+    for s in(-1,1):
+        for j in range(16): b.box(s*(4.0+R(-.04,.04)),-.05,j*2.5+1.25,R(.42,.56),R(.24,.4),2.35,RN.choice(kerb),.07)
+        for j in range(5): b.box(s*4.0,.3,j*8+4,.26,.16,.26,glow,.05)
+CORAL=[('coral','cream'),('hot','pink'),('vio','lilac'),('tang','gold'),('lem','white'),('mag','pink'),('aqua','white')]
+def at_ground(x,z,amp): return hgt(x,z,amp)-.05
+def garden(b,s,n,near,far,amp,big=1.):
+    for i in range(n):
+        x=s*R(near,far); z=R(.6,39.4); y=at_ground(x,z,amp); c,t=RN.choice(CORAL); k=R(.7,1.3)*big*(1+max(0,abs(x)-7)*.07); q=RN.random()
+        if q<.24: branch(b,x,y,z,k,c,t,2 if abs(x)>9 else 3)
+        elif q<.36: brain(b,x,y,z,k*.62,c,t)
+        elif q<.5: sponge(b,x,y,z,k*.95,c,'gGold' if q<.43 else 'gPink')
+        elif q<.6: table(b,x,y,z,k*.8,c,t)
+        elif q<.76: fan(b,x,y,z,k*1.05,c,t)
+        elif q<.86: anemone(b,x,y,z,k*1.1,c,RN.choice(['gGold','gPink','gTeal']))
+        else: grass(b,x,y,z,k*1.3,'kelp',9)
+def e_reef(b,v):
+    A=1.; path(b,['slab','slab2','slab','slab3'],'dsand3','white','aqua',['slab2','slab3','dsand','coral'],'gGold'); terrain(b,['dsand','dsand','dsand2','dsand','dsand2'],A)
+    for s in(-1,1):
+        garden(b,s,17,5.0,8.6,A); garden(b,s,9,9.5,17,A,1.5)
+        for i in range(7): x=s*R(4.7,8); z=R(0,40); (star if i%2 else shell)(b,x,at_ground(x,z,A)+.07,z,R(.7,1.1),RN.choice(['coral','tang','hot','lem']))
+        for i in range(9): x=s*R(7,15); z=R(1,39); kelp(b,x,at_ground(x,z,A),z,R(3,7.5),'kelp','kelpD' if i%2 else 'kelpL',R(.18,.3))
+        for i in range(6): x=s*R(15,27); z=i*6.8+R(0,4); rock(b,x,1.5,z,R(3,5),R(3.5,8.5),R(3,5),RN.choice(['turqD','teal','marbD'])); garden(b.at(0,0,z-20),s,1,abs(x)-4,abs(x)-3,A,2)
+        for i in range(6): x=s*R(4.9,9); z=R(0,40); rock(b,x,.1,z,R(.4,.9),R(.3,.7),R(.4,.9),RN.choice(['marb2','marb3','dsand3']))
+    if v==0: arch(b,20,'marb','marb2','gCyan'); [branch(b,s*6.4,1.8,20.4,1.1,'hot','pink') for s in(-1,1)]; [branch(b,x,7.6,20,.8,c,'white') for x,c in((-1.6,'coral'),(1.9,'vio'))]
+    if v==1:
+        g=b.at(-10.5,.5,20,14,1.25,0,-13); wreckhull(g,0,0,0,15,3.4,3.6); g.cyl(0,3,1,.16,7,'wreckD',7,.1); g.box(0,7.2,1,.16,.16,4.5,'wreckD'); [branch(b,-8.2+R(-.5,.5),.3,14+i*3,1.2,*CORAL[i]) for i in range(4)]
+    if v==2:
+        for z in(8,31): table(b,9.2,.4,z,2.4,'vio','lilac'); table(b,-9.6,.4,z+4,2.2,'tang','gold')
+        b.at(8.7,.4,20,-30).ball(0,.9,0,1.9,.75,1.5,'lilac',12,5); b.at(8.7,.4,20,-30,1,-38).ball(0,1.7,1.2,1.9,.75,1.5,'pink',12,5); b.ball(8.2,1.45,19.7,.5,.5,.5,'gWhite',10,6)
+def wreckhull(b,x,y,z,L,W,H,c='wreck',c2='wreckD'):
+    """Broken wooden ship with planks and ribs; bow toward -Z."""
+    n=9; m=7; prof=lambda t:min(1,.25+t*1.9)*(1 if t<.8 else 1-(t-.8)*1.1); rows=[]
+    for i in range(n):
+        t=i/(n-1); w=W/2*prof(t); up=H*(1+.35*(1-t)**3+.2*t**4); rows.append([(x+math.sin(a)*w*(1 if abs(a)<1.35 else 1.02),y+up*(1-math.cos(a))/1.22*1.0,z-L/2+L*t) for a in[-1.8+3.6*k/(m-1) for k in range(m)]])
+    vs=[p for r in rows for p in r]; hole=lambda i,k:(i in(4,5) and k==4)
+    b.add(vs,[(i*m+k,i*m+k+1,(i+1)*m+k+1,(i+1)*m+k) for i in range(n-1) for k in range(m-1) if not hole(i,k)],[(c,c2,c)[(k+i)%3] for i in range(n-1) for k in range(m-1) if not hole(i,k)])
+    b.add([(p[0]*.97+x*.03,p[1]+.05,p[2]) for p in vs],[(i*m+k,(i+1)*m+k,(i+1)*m+k+1,i*m+k+1) for i in range(n-1) for k in range(m-1)],'wreckD'); b.box(x,y+H*.72,z+L*.08,W*.86,.12,L*.7,c); b.box(x,y+H*.72,z+L*.36,W*.8,H*.42,L*.2,c2,.05)
+def e_city(b,v):
+    A=.55; path(b,['marb','marb2','marb','marb3'],'marbD','gCyan','gold',['marb','marb2','moss'],'gCyan'); terrain(b,['marb3','moss','marb3','marbD','dsand3'],A)
+    for s in(-1,1):
         for i in range(3):
-            k=(i+v+(s>0))%3; zc=6.5+i*13
-            if k==0: tower(b,s,zc,8,26+v*5,'white','turq','gCyan')
-            elif k==1: building(b,s,zc,9,11,18+4*v,'sky','white',w,('turq','glass','coral'),roof='garden')
-            else: building(b,s,zc,8,10.5,13,'cream','coral',w,('coral','glass','gold'),roof='garden'); building(b,s,zc+1,8,8,30,'glass','white',['sky','glassD','white'],off=17,roof='mast')
-        for z in(3,23): lamp(b,s,z+(s>0)*8,'white','gWhite')
-        for z in(9,19,31): tree(b,s*6.2,z+v,.95,('turq','leaf','lime') if v==1 else ('leaf','leafD','lime'))
-        planter(b,s*4.9,14+v*3,3,'white')
-    if v==1: b.tube([(-14,8.6,20),(14,8.6,20)],[1.5,1.5],'glass',14); [b.ring(x,8.6,20,1.56,.12,'white','x',18,5) for x in range(-12,13,4)]
-    if v==2: billboard(b,1,20,1)
-def e_down(b,v):
-    road(b,ground='walkD'); cs=[('coral','cream'),('gold','white'),('brick','cream'),('turq','cream'),('rose','white'),('cream','brickD'),('lilac','white')]; w=['glassD','glass','gWarm','glassD']
-    for s in(-1,1):
-        z=0; i=0
-        while z<39:
-            d=min(RN.choice([8,9,10]),40-z); d=40-z if 40-z-d<6 else d; c,t=cs[(i*2+v*3+(s>0)*4)%7]; building(b,s,z+d/2,RN.uniform(7,9),d-.25,RN.choice([9.8,12.9,16]),c,t,w,(RN.choice(['coral','turq','purple','orange']),'glass',RN.choice(['gold','white','navy'])),roof=RN.choice(['tank','ac','garden','ac'])); z+=d; i+=1
-        for z in(4,24): lamp(b,s,z+(s>0)*9)
-        for z in(12,33): tree(b,s*5.3,z+(s>0)*3,.8)
-        bench(b,s,18+v*2); parked(b,s,27+v*3-(s>0)*8,RN.choice(['blue','coral','white','lime','gold']))
-    if v!=1: billboard(b,(-1)**v,30,v)
+            k=(i+v+(s>0))%3; z=6.6+i*13.3; h=[9,12.5,7][k]+R(0,2)
+            house(b,s*(12.6+k),z,7,9,h,['marb2','marb','marb3'][k],['bluD','teal','turqD'][k],'gCyan' if (i+v)%2 else 'gWin',s,k)
+            if k!=2: spire(b,s*(20+k*2),z+3,1.8,19+k*5+R(0,4),'marb3','bluD','gCyan')
+        for i in range(4): column(b,s*5.7,-.1,3+i*10+(v%2)*2,[4.6,2.1,4.6,3.2][(i+v)%4],'marb','marb2',.38,(i+v)%4 in(1,3))
+        for i in range(8): x=s*R(4.8,8); z=R(0,40); rock(b,x,.05,z,R(.3,.8),R(.25,.5),R(.3,.8),RN.choice(['marb2','marb3','moss']))
+        garden(b,s,8,4.9,8.2,A,.9)
+        for i in range(6): x=s*R(6.4,9); z=R(1,39); kelp(b,x,-.1,z,R(2.5,5.5),'kelpD','moss',.2)
+    if v==0: arch(b,20,'marb','marb2','gCyan'); arch(b,23.2,'marb2','marb3','gGold',5.6,2.2,.8,False)
     if v==1:
-        for zz in(12,28):
-            b.tube([(-8.3,7.6,zz),(-4,6.5,zz),(0,6.1,zz),(4,6.5,zz),(8.3,7.6,zz)],[.03]*5,'dark',4)
-            for i in range(13): x=-7.2+i*1.2; b.add([(x-.35,6.15+x*x*.022,zz),(x+.35,6.15+x*x*.022,zz),(x,5.4+x*x*.022,zz-.01)],[(0,1,2)],['coral','gold','turq','pink'][i%4])
-    sign(b,1,2,'blue')
-def e_coast(b,v):
-    road(b,'asphalt','white',None,'curb','gold'); b.box(-5.6,-.05,20,3.4,.12,40,'sand'); rail(b,-7.1,'white'); b.quad((-150,-1.6,0),(-9.5,-1.6,0),(-9.5,-1.6,40),(-150,-1.6,40),'sea'); b.add([(-13,-1.55,0),(-7.2,-.05,0),(-7.2,-.05,40),(-13,-1.55,40)],[(0,1,2,3)],'sand')
-    for i in range(6): z=i*7+RN.uniform(0,3); x=-RN.uniform(15,45); b.quad((x-3,-1.57,z),(x+3,-1.57,z),(x+2.4,-1.57,z+.35),(x-2.4,-1.57,z+.35),'foam')
-    b.quad((-14.2,-1.56,0),(-12.4,-1.56,0),(-12.4,-1.56,40),(-14.2,-1.56,40),'foam')
-    b.box(5.7,0,20,3.5,.12,40,'walk'); b.quad((7,.0,0),(60,.0,0),(60,.0,40),(7,.0,40),'leaf')
-    for i in range(3): palm(b,-5.5,4+i*13+v,1,-.5); palm(b,5.6,9+i*13-v,1.1,.6)
-    if v==0:
-        for i in range(4): zz=4+i*10; c=['white','cream','coral','sky'][i]; b.box(13+i%2*2,0,zz,8,5.5,7.5,c); windows(b,13+i%2*2,zz,8,7.5,7,1,['glass','glassD'],2.6,2.2,1.4); b.box(13+i%2*2,5.5,zz,8.6,.4,8.1,'coral' if i%2 else 'turq'); b.box(8.3+i%2*2,3,zz,1.6,.15,6,'white')
-    if v==1:
-        for i in range(7): b.ball(14+RN.uniform(-2,9),RN.uniform(0,2),3+i*5.6,RN.uniform(4,6.5),RN.uniform(4,9),RN.uniform(4,6),RN.choice(['rock','rockD','leafD','rock']),7,5)
-        b.cyl(-24,-2,20,3,2.4,'rock',9,2.2); b.cyl(-24,0,20,1.5,9,'white',14,1.0); b.cyl(-24,3,20,1.38,2.2,'coral',14,1.25); b.cyl(-24,9,20,1.35,.3,'coral',14); b.cyl(-24,9.3,20,.8,1.4,'gLamp',12); b.cyl(-24,10.7,20,1.1,1,'coral',12,.05)
+        for s in(-1,1): # guardian statues
+            x=s*8.0; b.box(x,-.1,20,3,1.5,3,'marb2',.1); b.tube([(x,1.4,20),(x,3.4,20),(x,5.1,20),(x,5.6,20)],[1.1,.8,1.15,.45],'marb',10); b.ball(x,6.4,20,.62,.78,.62,'marb',10,7); [b.at(x,6.95,20,a*60).box(.42,0,0,.16,.7,.16,'gold',.03) for a in range(6)]; b.tube([(x-s*1.35,1.4,19.3),(x-s*1.35,8.2,19.3)],[.09,.08],'gold',6); [b.tube([(x-s*1.35,7.6,19.3),(x-s*1.35+e*.5,7.9,19.3),(x-s*1.35+e*.5,9.1,19.3)],[.08,.08,.02],'gold',6) for e in(-1,1)]; b.tube([(x-s*1.35,8.1,19.3),(x-s*1.35,9.5,19.3)],[.08,.02],'gold',6); b.tube([(x-s*1.0,4.9,20),(x-s*1.35,4.0,19.4)],[.32,.22],'marb',7); [b.ball(x+e*.22,6.45,19.45,.1,.08,.06,'gCyan',6,4) for e in(-1,1)]
     if v==2:
-        billboard(b,1,26,0); [tree(b,12+i*2.2,5+i*8,1.3) for i in range(4)]
-        for x,z,c in((-22,12,'coral'),(-33,28,'gold')): b.prism([(z-2.6,-.7),(z-1.9,-1.7),(z+1.9,-1.7),(z+3,-.6)],x-.9,x+.9,'white'); b.cyl(x,-.7,z,.07,6,'trunk',6); b.add([(x+.05,.0,z-.2),(x+.05,5.0,z-.2),(x+.05,.0,z-2.6)],[(0,1,2)],c); b.add([(x-.02,.0,z-.2),(x-.02,5.0,z-.2),(x-.02,.0,z-2.6)],[(2,1,0)],c); b.add([(x+.05,.0,z+.2),(x+.05,4.4,z+.2),(x+.05,.0,z+2.2)],[(2,1,0)],'cream'); b.add([(x-.02,.0,z+.2),(x-.02,4.4,z+.2),(x-.02,.0,z+2.2)],[(0,1,2)],'cream')
-    for z,c in((8,'coral'),(21,'turq'),(33,'gold')):
-        x=-9.6; b.cyl(x,-1,z+v,.05,2.6,'white',6); n=10
-        for i in range(n): a,a2=2*math.pi*i/n,2*math.pi*(i+1)/n; b.add([(x,2.1,z+v),(x+1.3*math.cos(a),1.5,z+v+1.3*math.sin(a)),(x+1.3*math.cos(a2),1.5,z+v+1.3*math.sin(a2))],[(0,1,2)],c if i%2 else 'white')
-    [lamp(b,1,z,'white') for z in(2,22)]
-def e_tropic(b,v):
-    road(b,'sandD','cream',None,'wood','trunk'); 
+        for z in(10,20,30): b.box(0,8.6,z,15,.7,1.6,'marb2',.08); [column(b,s*6.7,-.1,z,8.4,'marb','marb2',.55) for s in(-1,1)]; [b.box(x,8.1,z-.5,.5,.7,.06,'gCyan',.02) for x in(-3,0,3)]
+        b.prism([(9,9.3),(31,9.3),(20,9.5)],-7.2,7.2,'marb3')
+def e_cave(b,v):
+    A=.9; path(b,['csl','csl2','csl','csl3'],'crkD','gPink','gPurple',['crk','crkD','crkL'],'gHot'); terrain(b,['crk','crkD','crk','csl2'],A); G=[('gPink','hot'),('gCyan','bluf'),('gPurple','vio'),('gTeal','aqua')]
     for s in(-1,1):
-        b.quad((s*3.9,.03,0),(s*60,.03,0),(s*60,.03,40),(s*3.9,.03,40),'leaf'); 
-        for i in range(5): palm(b,s*RN.uniform(5.4,8.5),i*8+RN.uniform(1,6),RN.uniform(.95,1.5),-s*RN.uniform(.2,1.2))
-        for i in range(10): r=RN.uniform(.5,1.2); b.ball(s*RN.uniform(4.9,8),.35,i*4+RN.uniform(0,3),r,r*.75,r,RN.choice(['leafD','leaf','lime','palm']),7,5)
-        for i in range(9): x,z=s*RN.uniform(4.5,6.4),RN.uniform(1,39); b.cyl(x,0,z,.03,.6,'leafD',4); b.ball(x,.7,z,.17,.12,.17,RN.choice(['pink','coral','gold','lilac']),7,4)
-        for i in range(5): b.ball(s*RN.uniform(17,30),0,i*8+4,RN.uniform(6,10),RN.uniform(6,17),RN.uniform(6,9),RN.choice(['leafD','palm','leaf']),8,6)
-        for i in range(8): b.box(s*4.25,0,i*5+1,.14,.75,.14,'trunk')
-        b.tube([(s*4.25,.66,z) for z in range(0,41,5)],[.035]*9,'wood',5)
-    if v==0: x=11; b.box(x,1.2,20,6,.25,7,'wood'); [b.cyl(x+i*2.6,0,20+j*3,.14,4.2,'trunk',6) for i in(-1,1) for j in(-1,1)]; b.box(x+1,1.4,20,4,2.3,6,'sand'); b.cyl(x,3.9,20,5.2,3,'goldD',10,.3); b.box(x-1.05,1.45,20,.1,1.7,1.3,'trunkD')
-    if v==1:
-        x=-15; [b.box(x-i*1.6,i*2.4,20,7,2.5,18-i*4,'rock' if i%2 else 'rockD',.5) for i in range(5)]; b.add([(x+3.62,0,18),(x+3.62,0,22),(x+3.62-2,12,21.5),(x+3.62-2,12,18.5)],[(0,1,2,3)],'cyan'); [b.add([(x+3.7,0,18.6+i*1.3),(x+3.7,0,19+i*1.3),(x+1.7,12,19+i*1.2),(x+1.7,12,18.8+i*1.2)],[(0,1,2,3)],'foam') for i in range(3)]; b.ball(x+5,.0,20,3.4,.25,4.6,'sea',14,4)
-    if v==2:
-        for s in(-1,1): b.box(s*4.8,0,20,1.3,5.4,1.6,'rock',.2); b.box(s*4.8,1.6,19.15,.7,1.4,.1,'turq',.1); b.box(s*4.8,3.5,19.15,.5,.5,.1,'gGold',.05)
-        b.box(0,5.4,20,11.6,1.3,1.9,'rockD',.25); b.ring(0,6.0,18.95,.5,.12,'gold','z',18,6); [b.ball(x,6.8,20,1.0,.45,1,'leaf',7,4) for x in(-4,-1.6,2,4.3)]
-    tn=[b.box(s*4.9,0,z,.35,1.2,.35,'rock',.05) or b.box(s*4.9,1.2,z,.5,.4,.5,'gWarm',.05) or b.box(s*4.9,1.6,z,.7,.15,.7,'rockD',.05) for s in(-1,1) for z in(10,30)]
-def e_metro(b,v):
-    tracks(b,'greyD','asphaltD','steel'); a=['coral','turq','gold'][v]
+        for i in range(7): z=i*6.2+R(0,2); rock(b,s*R(14,17),4,z,R(4,5.5),R(7,11),R(4,5.5),RN.choice(['crk','crkD','csl2']),8,5)
+        for i in range(8): x=s*R(5.2,10); z=i*5+R(0,3); cluster(b,x,at_ground(x,z,A),z,R(.6,1.35)*(1+(abs(x)-5)*.16),*RN.choice(G),n=RN.choice([4,5,6]))
+        for i in range(5): x=s*R(5,8); z=R(0,40); rock(b,x,.1,z,R(.4,1),R(.4,.9),R(.4,1),'crkL')
+        for i in range(6):
+            x,z=s*R(4.8,8.5),R(0,40); y=at_ground(x,z,A); k=R(.5,1.2); b.tube([(x,y,z),(x+.05,y+.7*k,z)],[.09*k,.07*k],'crkL',6); b.tube([(x+.05,y+.62*k,z),(x+.05,y+.7*k,z),(x+.05,y+1.0*k,z)],[.46*k,.44*k,.08*k],RN.choice(['gTeal','gBlue','gHot']),9)
+        for i in range(7): x,z=s*R(4,13),R(0,40); h=R(1.8,4.6); y=11.5+R(0,2)-abs(x)*.12; b.tube([(x,y,z),(x,y-h*.5,z),(x,y-h,z)],[.65,.36,.02],'crk',7)
+    b.k[0]=0; n=8; pts=[(math.cos(math.pi*i/n)*15.5,8.8+math.sin(math.pi*i/n)*5+.6*(i%2)) for i in range(n+1)]
+    b.add([(x,y,z) for z in(0,10,20,30,40) for x,y in pts],[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(4) for i in range(n)],['crkD','csl2','crkD','csl3']*8)
+    if v==0: [crystal(b,s*7.6,-.3,z,8.5,1.15,*G[k],-s*22 if False else s*24,0) for s,z,k in((-1,12,0),(1,28,1))]
+    if v==1: [b.ring(0,1.0,20,6.4,.3,'crkL','z',22,6,-8,188)]+[crystal(b,math.cos(a)*6.3,1+math.sin(a)*6.3,20,1.7,.3,*G[i%4],0,0) if False else cluster(b.at(math.cos(a)*6.2,1+math.sin(a)*6.2,20,0,.62,0,math.degrees(a)+90),0,0,0,1,*G[i%4],n=4) for i,a in enumerate([.25,.7,1.15,1.6,2.05,2.5,2.9])]
+    if v==2: b.box(-9.6,-.2,20,5,.5,22,'gTeal') if False else b.at(-8.8,.12,20).ball(0,0,0,3.0,.12,7,'gBlue',14,3); [cluster(b,-8.8+math.cos(a)*3.3,-.1,20+math.sin(a)*7.2,1.0,*G[i%4],n=4) for i,a in enumerate([.3,1.4,2.4,3.6,4.6,5.6])]
+def e_abyss(b,v):
+    A=1.15; path(b,['asl','asl2','asl','asl3'],'arkD','gTeal','gBlue',['ark','arkD','arkL'],'gTeal'); terrain(b,['ark','arkD','ark','asl2'],A)
     for s in(-1,1):
-        b.box(s*7.2,0,20,6.4,1.0,40,'walk',0,'curb'); b.quad((s*4.05,1.012,0),(s*4.4,1.012,0),(s*4.4,1.012,40),(s*4.05,1.012,40),'gold'); X=s*10.4; b.quad((X,1,0),(X,1,40),(X,6.2,40),(X,6.2,0),'white')
-        for i in range(20): b.quad((X-s*.02,1.0,i*2),(X-s*.02,1.0,i*2+1.9),(X-s*.02,2.3,i*2+1.9),(X-s*.02,2.3,i*2),a if i%2 else 'cream')
-        b.box(X-s*.1,4.9,20,.12,.3,40,a)
-        for i in range(4): z=5+i*10; b.cyl(s*5.6,1,z,.34,5.2,'white',12); b.cyl(s*5.6,1,z,.42,.6,a,12); b.cyl(s*5.6,5.3,z,.36,.9,a,12,.9)
-        for i in range(2): z=10+i*20; b.box(s*8.8,1,z,.6,.45,2.4,'wood',.05); b.box(s*8.8+s*.3,1.4,z,.1,.6,2.4,'wood',.03)
-        x=X-s*.06; z=20; b.box(x,2.6,z,.1,1.9,3.2,'navy',.03); b.add([(x-s*.08,2.8,z-1.4),(x-s*.08,2.8,z+1.4),(x-s*.08,4.3,z)],[(0,1,2)],['gGold','gCyan','gPink'][v]); b.box(s*8.9,1,29 if v else 3,1.1,2.1,1.0,'coral',.08); b.box(s*8.34,1.5,29 if v else 3,.04,1.3,.75,'gCyan')
-    vs=[]; n=10
-    for z in(0,40): vs+=[(math.cos(math.pi*i/n)*10.5,6.1+math.sin(math.pi*i/n)*2.4,z) for i in range(n+1)]
-    b.add(vs,[(i,i+1,n+2+i,n+1+i) for i in range(n)],'sky' if v==1 else 'cream')
-    for z in(4,14,24,34): b.tube([(math.cos(math.pi*i/n)*10.4,6.1+math.sin(math.pi*i/n)*2.3,z) for i in range(n+1)],[.16]*(n+1),'white',5)
-    [b.box(x,7.6,9+i*20,.35,.12,9,'gWhite') for i in(0,1) for x in(-3,3)]
-    b.box(0,5.8,1+v*10,3.4,.75,.2,'navy',.05); b.box(-.9,6.0,.88+v*10,1.0,.32,.04,'gGold'); b.box(.7,6.0,.88+v*10,1.6,.32,.04,'gCyan'); [b.cyl(x,6.5,1+v*10,.03,1.8,'steel',5) for x in(-1.4,1.4)]
-def e_rail(b,v):
-    tracks(b); cc=['coral','turq','gold','blue','rust','purple']
+        for i in range(6): x=s*R(14,24); z=i*7+R(0,3); rock(b,x,2,z,R(3,5),R(5,12),R(3,5),RN.choice(['ark','arkD','arkL']),7,5)
+        for i in range(4): # hydrothermal vents
+            x,z=s*R(6.4,11),i*10+R(1,8); y=at_ground(x,z,A); h=R(1.6,4); b.tube([(x,y,z),(x+.1,y+h*.5,z),(x,y+h,z)],[.85,.5,.38],'arkL',7); b.ball(x,y+h,z,.3,.08,.3,'gOrange',7,3); b.tube([(x+.8,y,z+.5),(x+.8,y+h*.5,z+.5)],[.4,.24],'ark',6); b.ball(x+.8,y+h*.5,z+.5,.18,.06,.18,'gRed',6,3)
+        for i in range(8): # lantern stalks
+            x,z=s*R(4.8,10),R(0,40); y=at_ground(x,z,A); h=R(1.2,4.2); b.k[0]=1; b.tube([(x,y,z),(x+.1,y+h*.6,z),(x-s*.35,y+h,z)],[.07,.05,.035],'arkL',5,False); b.ball(x-s*.4,y+h-.12,z,.2,.26,.2,RN.choice(['gTeal','gBlue','gHot','gPurple']),7,5); b.k[0]=0
+        for i in range(7): x,z=s*R(4.8,9),R(0,40); anemone(b,x,at_ground(x,z,A),z,R(.8,1.6),RN.choice(['bluD','purpleD','teal']),RN.choice(['gTeal','gBlue','gHot']))
+        for i in range(6): x,z=s*R(4.8,12),R(0,40); branch(b,x,at_ground(x,z,A),z,R(.8,1.5),RN.choice(['purpleD','bluD','vio']),RN.choice(['gHot','gTeal','gBlue']),2)
+        for i in range(6): x=s*R(4.9,9); z=R(0,40); rock(b,x,.05,z,R(.4,1),R(.3,.8),R(.4,1),'arkL')
+    if v==0: # whale bones over the track
+        for i in range(6):
+            z=7+i*5; k=1-.05*abs(i-2)
+            for s in(-1,1): b.tube([(s*5.9*k,-.2,z),(s*6.5*k,3.4,z+.3),(s*4.4*k,6.8*k,z+.4),(s*.4,8.1*k,z)],[.13,.24,.27,.22],'shkL',7)
+        b.tube([(0,8.0,3),(0,8.3,20),(0,7.7,37)],[.35,.46,.3],'cream',7)
+    if v==1: g=b.at(10.2,.2,20,-12,1.3,0,16); sub(g.at(0,0,-6),'rust','rustD','gOrange',12); [branch(b,8+R(-1,1),.2,13+i*4,1.1,'purpleD','gTeal',2) for i in range(4)]
+    if v==2: arch(b,20,'arkL','ark','gTeal'); [b.ball(s*5.6,3.2,19,.3,.4,.3,'gHot',7,5) for s in(-1,1)]
+# ---------------- obstacles: near edge at z=0 -----------------
+def loft(b,rings,cf,n=12,smooth=True):
+    """rings: (z, centre y, half width, half height); cf(ring, angle index) returns the colour. Capped."""
+    vs=[(math.cos(2*math.pi*k/n)*rx,cy+math.sin(2*math.pi*k/n)*ry,z) for z,cy,rx,ry in rings for k in range(n)]; m=len(rings)
+    b.add(vs,[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(m-1) for k in range(n)],[cf(i,k) for i in range(m-1) for k in range(n)],smooth); b.add(vs[:n],[tuple(range(n))],cf(0,0)); b.add(vs[-n:],[tuple(range(n))],cf(m-2,0))
+def sub(b,c,c2,g,L=9):
+    """Research submarine, 2.1 m wide and 2.6 m high."""
+    loft(b,[(0,1.15,.35,.35),(.18,1.15,.72,.72),(.7,1.15,.98,.98),(1.6,1.15,1.04,1.04),(L-2.6,1.15,1.04,1.04),(L-1.2,1.2,.72,.75),(L-.35,1.25,.3,.32)],lambda i,k:c2 if i in(3,) and k in(0,5,6,11) else c,16)
+    b.tube([(0,1.15,-.06),(0,1.15,.24)],[.58,.66],'greyD',18); b.ball(0,1.15,.1,.52,.52,.26,'gCyan',14,7); b.ring(0,1.15,.02,.6,.07,'gold','z',18,6)
+    b.box(0,2.0,L*.42,.95,.6,2.3,c,.16); b.cyl(.2,2.55,L*.42,.05,.5,'steel',6); b.box(.2,3.0,L*.42-.1,.1,.1,.28,'steel'); b.box(0,.02,L*.45,1.3,.2,L*.6,'greyD',.05)
     for s in(-1,1):
-        b.quad((s*3.75,-.01,0),(s*60,-.01,0),(s*60,-.01,40),(s*3.75,-.01,40),'sandD'); [b.ball(s*RN.uniform(4,7),.05,RN.uniform(0,40),.3,.2,.3,'rock',6,3) for _ in range(9)]
-        for i in range(2): z=6+i*20; b.box(s*4.7,0,z,.26,6.6,.26,'greyD',.03)
-        for i in range(5):
-            if (i+v+(s>0))%3!=2: container(b,s*8.4,0,4+i*8,cc[(i+v*2)%6]); 
-            if (i+v)%2==0: container(b,s*8.6,2.52,4+i*8,cc[(i+v+3)%6])
-    for z in(6,26): b.box(0,6.3,z,9.6,.24,.24,'greyD',.03); [b.box(x,5.5,z,.08,.8,.08,'steel') for x in(-2.4,0,2.4)]; b.box(-2.4,5.0,z-.1,.3,.7,.2,'black',.04); b.ball(-2.4,5.5,z-.22,.1,.1,.05,'gGreen',8,4)
-    [b.box(x,5.45,20,.04,.04,40,'black') for x in(-2.4,0,2.4)]
-    if v==0: building(b,1,20,14,30,10,'brick','brickD',['glassD','gWarm','glass'],off=12); [b.cyl(17,10,12+i*8,1.0,9,'brickD',12,.8) for i in range(3)]; [b.cyl(17,18,12+i*8,.95,.8,'cream',12,.93) for i in range(3)]
-    if v==1:
-        for i in range(3): z=7+i*12; b.cyl(-15,0,z,4,8,'steel',18); b.cyl(-15,8,z,4,1.2,'white',18,.6); [b.ring(-15,y,z,4.03,.1,c,'y',20,4) for y,c in((2,'coral'),(5,'coral'))]
-        tower(b,1,20,7,14,'grey','greyD','steel',14)
-    if v==2:
-        x=15; [b.box(x+i*2.2,0,20+j*2.2,.35,17,.35,'gold') for i in(-1,1) for j in(-1,1)]; [b.box(x,y,20,5,.25,5,'gold') for y in(4,8,12,16.8)]; b.box(x-6,17,20,26,.9,1.2,'gold',.06); b.box(x+5.5,15.4,20,3,1.8,2.2,'greyD',.1); b.box(x-1,17.9,20,2.2,1.9,2,'glass',.1); b.cyl(1,9.5,20,.05,7.5,'black',5); container(b.at(1,7,20,90),0,0,0,'coral')
-        building(b,-1,20,12,26,9,'grey','rust',['glass','glassD'],off=12,roof='ac')
-def neon(b,s,z,i):
-    c=['gPink','gCyan','gPurple','gGold'][i%4]; x=s*7.95; b.box(x,4,z,.18,4.2,1.1,'black',.05); [b.box(x-s*.12,4.35+k*.95,z,.05,.62,.62,c if (k+i)%2 else 'gWhite',.04) for k in range(4)]; b.ring(x-s*.05,9,z,.65,.07,c,'x',18,5)
-def e_neon(b,v):
-    road(b,'nroad','gCyan','nwalk','purple','gPink',ground='nroad'); w=['nbld2','gCyan','nbld3','gPink','gPurple','nbld3','glassD','nbld2']
-    for s in(-1,1):
-        for i in range(4):
-            z=5+i*10; k=(i+v+(s>0)*2)%4
-            if k==3: tower(b,s,z,8,24+v*4,'nbld3','nbld2',['gPink','gCyan','gPurple'][v])
-            else: building(b,s,z,RN.uniform(7,10),9.6,RN.choice([15,19,24]),['nbld','nbld2','nbld3'][k],['gPurple','gCyan','gPink'][k],w,('purple','gPurple',['gCyan','gPink','gGold'][k]),roof=['mast','ac','mast'][k])
-            neon(b,s,z+3,i+v)
-        for z in(8,28): lamp(b,s,z,'purpleD',['gCyan','gPink'][s>0])
-        [b.box(s*5.4,.14,z,.7,.5,.7,'nbld2',.08) or b.ball(s*5.4,1.1,z,.5,.55,.5,['gPurple','turq'][z%2],8,5) for z in(3,15,22,35)]
-    if v==0: b.box(0,7.4,20,17,.6,2.4,'nbld2',.1); b.box(0,7.3,18.75,17,.12,.1,'gCyan'); b.box(0,8,18.9,7,1.6,.2,'black',.05); [b.add([(-2.6+i*1.5,8.2,18.78),(-1.9+i*1.5,8.2,18.78),(-1.2+i*1.5,8.8,18.78),(-1.9+i*1.5,9.4,18.78),(-2.6+i*1.5,9.4,18.78),(-1.9+i*1.5,8.8,18.78)],[(0,1,2,5),(5,2,3,4)],['gPink','gGold','gCyan'][i]) for i in range(3)]
-    if v==1: [b.ring(0,2.5,z,7.4,.14,c,'z',36,6,-15,195) for z,c in((8,'gPink'),(20,'gPurple'),(32,'gCyan'))]
-    if v==2: billboard(b,-1,22,1,6,True); billboard(b,1,12,3,6,True)
-def e_night(b,v):
-    road(b,'asphaltD','white','nwalk','lilac','gWarm',ground='teal'); w=['gWin','navy','gWin','navy','navy']
-    for s in(-1,1):
-        z=0;i=0
-        if not(v==1 and s<0):
-            while z<39:
-                d=RN.choice([7,8,9]); d=40-z if 40-z-d<6 else d; h=RN.choice([6.8,9.8]); c=['navy','purpleD','teal','nbld2'][(i+v)%4]; x=s*(8.2+3.6); building(b,s,z+d/2,7.2,d-.3,h,c,'nbld',w,(RN.choice(['coral','turq','goldD']),'gWarm','gGold')); r=['brickD','rose','turqD'][(i+v)%3]
-                b.add([(x-4,h+.4,z),(x+4,h+.4,z),(x+4,h+.4,z+d),(x-4,h+.4,z+d),(x,h+3,z+.3),(x,h+3,z+d-.3)],[(0,1,4),(1,2,5,4),(2,3,5),(3,0,4,5)],r); z+=d;i+=1
-        for z in(4,17,30): lamp(b,s,z+(s>0)*5,'dark','gWarm')
-        for z in(11,24,37): tree(b,s*5.6,z,.85,('turqD','teal','turq'))
-        bench(b,s,20)
-    if v==1:
-        b.quad((-100,.2,0),(-9,.2,0),(-9,.2,40),(-100,.2,40),'navy'); rail(b,-8.2,'lilac',1.1); [b.quad((x,.22,z),(x+.8,.22,z),(x+.8,.22,z+.12),(x,.22,z+.12),'gWin') for x,z in[(-RN.uniform(11,40),RN.uniform(0,40)) for _ in range(26)]]
-        n=14; R=9; cx,cy,cz=-27,10.5,20
-        g=b.at(cx,cy,cz,90); g.ring(0,0,0,R,.22,'gPink','z',36,6); g.ring(0,0,0,R*.62,.12,'gPurple','z',30,5)
-        for i in range(n): a=2*math.pi*i/n; g.tube([(0,0,0),(R*math.cos(a),R*math.sin(a),0)],[.07,.07],'lilac',4); g.box(R*math.cos(a),R*math.sin(a)-1.5,0,1.1,1.1,1.0,['coral','gold','turq','lilac'][i%4],.15); g.box(R*math.cos(a),R*math.sin(a)-1.15,-.5,.8,.45,.06,'gWarm')
-        [g.tube([(q,-10.4,k),(0,0,k*.4)],[.25,.18],'white',6) for q in(-5,5) for k in(-1.2,1.2)]
-    if v!=1:
-        for zz in(8,20,32):
-            b.tube([(-8,6.6,zz),(-4,5.75,zz),(0,5.5,zz),(4,5.75,zz),(8,6.6,zz)],[.025]*5,'black',4)
-            [b.ball(x,5.25+x*x*.0165,zz,.15,.19,.15,['gWarm','gPink','gGold','gCyan'][i%4],7,5) for i,x in enumerate([-6.6+q*1.2 for q in range(12)])]
-    if v==2: b.box(-5.6,.14,14,1.5,1.0,2.6,'coral',.08); b.box(-5.6,2.4,14,2.0,.12,3.2,'gold',.04); [b.box(-5.6+i*.7,1.1,14+j*1.2,.07,1.35,.07,'white') for i in(-1,1) for j in(-1,1)]; [b.ball(-5.6+.3*(i%2),1.25,13.2+i*.32,.17,.17,.17,['orange','lime','red','gold'][i%4],7,4) for i in range(6)]
+        for i in range(4): z=2.4+i*1.35; b.tube([(s*.98,1.3,z),(s*1.06,1.3,z)],[.3,.3],'gold',12); b.tube([(s*1.05,1.3,z),(s*1.075,1.3,z)],[.22,.22],g,12)
+        b.box(s*.75,1.05,L-.8,.85,.1,.8,c2,.03); b.ball(s*.62,.62,.35,.16,.16,.1,'gLamp',8,5)
+    b.box(0,1.3,L-.8,.1,1.15,.8,c2,.03); b.ring(0,1.25,L-.12,.55,.06,'gold','z',16,5); [b.at(0,1.25,L-.1,0,1,0,a).box(0,.0,0,.18,.5,.05,'steel') for a in(0,120,240)]
+def boat(b):
+    wreckhull(b,0,0,4.5,9,2.1,2.15); b.box(0,1.9,4.9,1.6,.7,3.4,'wreckD',.05); b.box(0,2.5,4.9,1.8,.12,3.7,'wreck'); [b.box(s*.82,2.0,4.9,.06,.35,.6,'gWarm') for s in(-1,1)]; b.box(0,.6,.35,.2,1.6,.5,'gold',.08); [branch(b,s*.7,2.5,z,.3,c,'white',2) for s,z,c in((-1,3.4,'hot'),(1,6,'tang'))]
+def wallrun(b,c,c2,g,moss='moss'):
+    """Aqueduct wall, 9 m."""
+    b.box(0,0,4.5,2.0,.4,9,c2,.05); [b.box(0,.4,.6+i*2.6,1.85,1.8,1.05,c,.06) for i in range(4)]; [b.box(0,1.3,1.9+i*2.6,1.7,.9,1.7,c2,.03) for i in range(3)]; b.box(0,2.15,4.5,2.1,.45,9,c,.07,c2); [b.box(0,.9,.06,.5,.7,.06,g,.02)]; [b.box(s*.95,2.2,.8+i*2.4,.08,.24,.7,g,.02) for s in(-1,1) for i in range(4)]
+    [b.ball(R(-.8,.8),2.58,1+i*1.7,.35,.1,.5,moss,6,3) for i in range(4)]
+def geode(b,c,c2,G):
+    [rock(b,R(-.12,.12),.75,1.0+i*1.4,.98,1.0,1.0,(c,c2)[i%2],8,5) for i in range(6)]
+    for i in range(9): crystal(b,(-.45,.1,.5)[i%3],1.15,.7+i*.95,1.35,.24,*G[i%len(G)],(14,0,-14)[i%3],0)
+def ramp(b,c,c2,g,deck):
+    b.prism([(0,0),(5,2.6),(5,0)],-1.0,1.0,c)
+    for i in range(1,11): z=i*.5; b.at(0,z*.52+.0,z,0,1,-27.5).box(0,-.02,0,1.9,.07,.12,c2)
+    for s in(-1,1): b.prism([(0,0),(0,.15),(5,2.75),(5,2.4)],s*1.0-.06,s*1.0+.06,c2)
+    [b.at(0,1.3+k*.68,2.5+k*1.3,0,1,-27.5).add([(-.35,.06,-.3),(0,.06,.1),(.35,.06,-.3),(.35,.06,-.05),(0,.06,.35),(-.35,.06,-.05)],[(0,1,4,5),(1,2,3,4)],g) for k in(-1,0,1)]; deck(b.at(0,0,5))
+def chest(b):
+    b.box(0,0,.3,1.5,.42,.56,'wreck',.05); b.tube([(-.75,.44,.3),(.75,.44,.3)],[.29,.29],'wreck',12); [b.box(x,0,.3,.13,.44,.6,'gold',.02) or b.tube([(x-.065,.44,.3),(x+.065,.44,.3)],[.31,.31],'gold',12) for x in(-.6,0,.6)]; b.box(0,.3,0,.26,.28,.08,'gGold',.04); [b.tube([(x,.02,z),(x,.07,z)],[.12,.12],'gGold',8) for x,z in((-.86,.1),(.88,.12),(.8,.4))]
+def hedge(b): [branch(b,-.75+i*.3,0,.3+(i%2)*.1,.5,*CORAL[i%7],d=2) for i in range(6)]; [rock(b,x,.12,.3,.3,.24,.26,'marb2') for x in(-.65,0,.65)]
+def fallen(b,c='marb',c2='marb2'): b.tube([(-.95,.42,.3),(.95,.42,.3)],[.4,.4],c,12); [b.ring(x,.42,.3,.4,.05,c2,'x',12,4) for x in(-.6,0,.6)]; [b.tube([(s*.8,.42,.3),(s*.98,.42,.3)],[.47,.47],c2,12) for s in(-1,1)]; b.box(-.5,-.02,.32,.4,.12,.6,c2); b.box(.5,-.02,.32,.4,.12,.6,c2)
+def urns(b): [(b.tube([(x,0,.3),(x,.18,.3),(x,.45,.3),(x,.66,.3),(x,.72,.3),(x,.84,.3)],[.13,.25,.29,.14,.12,.18],c,10),b.ring(x,.45,.3,.285,.025,'gold','y',12,4)) for x,c in((-.64,'tang'),(0,'bluD'),(.64,'tang'))]
+def lowcrystal(b): [crystal(b,-.8+i*.32,0,.3+.08*(i%2),(.6,.85,.7)[i%3],.17,*[('gPink','hot'),('gCyan','bluf'),('gPurple','vio')][i%3],(8,-8)[i%2],0) for i in range(6)]; b.box(0,-.02,.3,1.9,.16,.6,'crkL',.06)
+def ridge(b): [rock(b,-.68+i*.45,.25,.3,.36,.42,.32,('crkL','crk')[i%2]) for i in range(4)]; [(b.tube([(x,.4,.2),(x,.68,.2)],[.05,.05],'crkL',5),b.tube([(x,.64,.2),(x,.84,.2)],[.2,.03],'gTeal',8)) for x in(-.6,.15,.65)]
+def urchins(b):
+    for x in(-.62,0,.62):
+        b.ball(x,.42,.3,.22,.22,.22,'purpleD',9,6)
+        for i in range(16): a=math.acos(1-2*(i+.5)/16); t=i*2.4; d=V((math.sin(a)*math.cos(t),math.cos(a),math.sin(a)*math.sin(t))); p=V((x,.42,.3)); b.tube([p+d*.18,p+d*.45],[.035,.004],'gHot' if i%4==0 else 'vio',4,False)
+def pipe(b): b.tube([(-1,.45,.3),(1,.45,.3)],[.32,.32],'rust',12); [b.tube([(x-.07,.45,.3),(x+.07,.45,.3)],[.41,.41],'rustD',12) for x in(-.85,0,.85)]; [b.box(x,0,.3,.2,.3,.4,'greyD',.03) for x in(-.55,.55)]; b.ball(.42,.62,.06,.12,.12,.06,'gTeal',8,4); b.ball(-.42,.62,.06,.12,.12,.06,'gTeal',8,4)
+def posts(b,f): [f(s) for s in(-1,1)]
+def sl_coral(b): posts(b,lambda s:b.tube([(s*1.0,0,.3),(s*1.05,1.2,.3),(s*.92,2.0,.3),(s*.5,2.42,.3)],[.17,.14,.13,.12],'coral',8)); b.tube([(-.6,2.42,.3),(0,2.52,.3),(.6,2.42,.3)],[.13,.14,.13],'coral',8); b.tube([(-1.0,1.32,.3),(0,1.22,.3),(1.0,1.32,.3)],[.12,.13,.12],'hot',8); [b.tube([(x,1.25,.3),(x+.05,1.9,.3),(x,2.45,.3)],[.09,.07,.08],('hot','tang','vio','lem')[i%4],6) for i,x in enumerate((-.66,-.22,.22,.66))]; [b.ball(x,1.62+.3*(i%2),.24,.15,.15,.1,('gGold','gPink')[i%2],7,4) for i,x in enumerate((-.44,0,.44))]
+def sl_wood(b): posts(b,lambda s:b.box(s*.98,0,.3,.17,2.55,.2,'wreckD',.03)); [b.box(0,1.12+i*.46,.3,2.1,.32,.12,('wreck','wood','wreck')[i],.03) for i in range(3)]; b.box(0,2.5,.3,2.3,.16,.26,'wreckD',.03); b.ring(0,1.75,.2,.32,.07,'white','z',16,6); [b.at(0,1.75,.2,0,1,0,a).box(.32,-.09,0,.17,.18,.17,'coral',.03) for a in(0,90,180,270)]
+def sl_stone(b): posts(b,lambda s:(b.box(s*.95,0,.3,.24,1.15,.4,'marb2',.04),b.box(s*.95,1.1,.3,.32,.12,.5,'gold',.02))); b.box(0,1.14,.3,2.14,1.1,.42,'marb',.06); b.box(0,2.2,.3,2.3,.24,.56,'marb2',.05); b.tube([(0,1.7,.07),(0,1.7,.1)],[.36,.36],'gold',16); b.tube([(0,1.7,.05),(0,1.7,.1)],[.26,.26],'gCyan',16); [b.box(s*.7,1.38,.07,.14,.64,.05,'gCyan',.02) for s in(-1,1)]
+def sl_banner(b): posts(b,lambda s:(b.cyl(s*.98,0,.3,.09,2.6,'gold',8),b.ball(s*.98,2.68,.3,.14,.14,.14,'gGold',8,5))); b.box(0,2.35,.3,2.0,.12,.14,'gold',.02); [b.add([(-.88+i*.44,2.36,.25),(-.88+i*.44+.44,2.36,.25),(-.88+i*.44+.44,1.35,.25),(-.88+i*.44+.22,1.08,.25),(-.88+i*.44,1.35,.25)],[(0,1,2,3,4)],('bluD','vio')[i%2]) or b.add([(-.88+i*.44,2.36,.35),(-.88+i*.44+.44,2.36,.35),(-.88+i*.44+.44,1.35,.35),(-.88+i*.44+.22,1.08,.35),(-.88+i*.44,1.35,.35)],[(4,3,2,1,0)],('bluD','vio')[i%2]) for i in range(4)]; [b.box(-.66+i*.44,1.7,.23,.16,.22,.03,'gGold',.02) for i in range(4)]
+def sl_stal(b): posts(b,lambda s:[rock(b,s*.98,.3+i*.6,.3,.2,.4,.24,('crk','crkL')[i%2],6,3) for i in range(4)]); rock(b,0,2.25,.3,1.15,.34,.34,'crkL',9,4); [crystal(b,-.75+i*.3,2.25,.3,(1.0,1.12,.9)[i%3],.13,*[('gPink','hot'),('gCyan','bluf')][i%2],180,0) for i in range(6)]
+def sl_eel(b): posts(b,lambda s:(b.cyl(s*1.0,0,.3,.13,2.4,'arkL',8,.1),b.ball(s*1.0,2.5,.3,.17,.17,.17,'gTeal',8,5))); b.tube([(-1.0,1.5,.3),(-.6,1.72,.25),(-.2,1.4,.3),(.2,1.7,.3),(.6,1.42,.28),(.95,1.62,.2)],[.06,.15,.19,.2,.21,.17],'teal',9); b.tube([(-1.0,1.62,.3),(-.6,1.88,.25),(-.2,1.58,.3),(.2,1.9,.3),(.6,1.62,.28)],[.02,.05,.06,.06,.03],'gTeal',5); b.ball(.95,1.62,.12,.2,.17,.22,'teal',9,6); [b.ball(.95+e*.09,1.7,-.06,.05,.05,.03,'gGold',6,4) for e in(-1,1)]; b.box(0,2.2,.3,2.0,.12,.12,'arkL',.02); b.box(0,1.08,.3,2.0,.07,.1,'gTeal')
+def sl_chain(b): posts(b,lambda s:b.box(s*.98,0,.3,.2,2.5,.24,'rustD',.03)); b.box(0,2.3,.3,2.1,.2,.26,'rust',.03); b.box(0,1.08,.3,2.1,.18,.2,'rust',.03); [b.ring(x,1.36+j*.24,.3,.09,.03,'steel','z' if j%2 else 'x',8,4) for x in(-.65,0,.65) for j in range(4)]; [b.box(-.33+i*.66,1.5,.24,.34,.4,.05,'gOrange',.02) for i in range(2)]
+def octopus(b):
+    b.ball(0,1.55,.85,.72,.85,.68,'vio',14,9); b.ball(0,.72,.8,.62,.4,.58,'vio',12,6); [b.ball(s*.27,1.45,.2,.2,.24,.12,'white',10,6) or b.ball(s*.25,1.43,.1,.1,.14,.06,'black',8,5) or b.ball(s*.22,1.5,.05,.035,.04,.02,'gWhite',5,3) for s in(-1,1)]; b.tube([(-.16,1.12,.2),(0,1.05,.16),(.16,1.12,.2)],[.03,.035,.03],'purpleD',5)
+    for i in range(8): a=i*math.pi/4+.39; c,s_=math.cos(a),math.sin(a); b.tube([(c*.4,.65,.8+s_*.32),(c*.75,.28,.8+s_*.5),(c*.9,.12,.8+s_*.62),(c*.82,.34,.8+s_*.66)],[.2,.15,.11,.05],('vio','hot')[i%2],7)
+    [b.ball(x,2.05+y,.34+z,.1,.07,.05,'pink',6,4) for x,y,z in((-.3,0,.05),(.05,.12,0),(.35,-.05,.08))]
+def clam(b): b.ball(0,.55,.85,.95,.5,.7,'lilac',12,6); b.at(0,.75,1.2,0,1,-52).ball(0,.75,0,.95,.5,.7,'pink',12,6); b.ball(0,.95,.7,.75,.16,.5,'hot',12,4); b.ball(0,1.25,.6,.32,.32,.32,'gWhite',12,8); [b.ball(x,.62,.2,.16,.4,.14,'white',7,5) for x in(-.7,-.35,0,.35,.7)]
+def head(b): b.box(0,0,.8,1.9,.35,1.45,'marb2',.06); b.box(0,.35,.8,1.55,1.35,1.2,'marb',.22); b.box(0,1.5,.8,1.75,.8,1.35,'marb2',.2); b.box(0,.95,.12,.3,.62,.28,'marb',.08); [b.box(s*.42,1.25,.17,.38,.24,.1,'gCyan',.04) for s in(-1,1)]; b.box(0,.55,.17,.75,.16,.1,'marbD',.03); b.box(0,2.2,.8,.34,.4,1.5,'gold',.08); b.ball(.6,.4,.1,.3,.14,.14,'moss',7,4)
+def stump(b): column(b,0,0,.8,1.9,'marb','marb2',.62,True); [b.ring(0,y,.8,.64,.05,'gCyan','y',14,4) for y in(.9,1.4)]; b.box(0,.1,.8,1.9,.3,1.4,'marb3',.06)
+def bigcrystal(b): cluster(b,0,.1,.8,1.25,'gPink','hot',7); b.box(0,-.05,.8,1.8,.3,1.4,'crkL',.1); cluster(b,-.55,.1,.5,.7,'gCyan','bluf',4); cluster(b,.6,.1,1.0,.7,'gPurple','vio',4)
+def crystalrock(b): rock(b,0,.95,.8,.98,1.35,.72,'crk',9,6); [crystal(b,x,y,.35,.9,.2,*c,t,0) for x,y,c,t in((-.5,1.0,('gCyan','bluf'),35),(.45,1.4,('gTeal','aqua'),-30),(.05,1.9,('gPink','hot'),0),(.2,.5,('gPurple','vio'),-50))]
+def vent(b): b.tube([(0,0,.8),(.05,.8,.8),(-.05,1.7,.8),(0,2.35,.8)],[.95,.72,.55,.5],'arkL',9); b.ball(0,2.35,.8,.42,.12,.42,'gOrange',9,4); [b.tube([(x,y,.8-.62+.05*y),(x*1.1,y+.35,.8-.6+.05*y)],[.07,.05],'gRed',5) for x,y in((-.3,.4),(.2,.7),(-.1,1.2),(.32,1.3))]; b.tube([(.6,0,.5),(.65,1.1,.5)],[.38,.26],'ark',7); b.ball(.65,1.1,.5,.2,.07,.2,'gOrange',7,3)
+def mine(b):
+    b.ball(0,1.35,.8,.82,.82,.7,'greyD',14,9); b.ring(0,1.35,.8,.83,.07,'rust','y',18,5); b.cyl(0,0,.8,.07,.6,'steel',6); b.box(0,0,.8,1.2,.2,1.0,'rustD',.05)
+    for i in range(12): a=math.acos(1-2*(i+.5)/12); t=i*2.4; d=V((math.sin(a)*math.cos(t),math.cos(a),math.sin(a)*math.sin(t)*.85)); p=V((0,1.35,.8)); b.tube([p+d*.76,p+d*1.0],[.1,.07],'steel',6); q=p+d*1.02; b.ball(q.x,q.y,q.z,.08,.08,.08,'gRed',6,4)
+def shark(b,c='shk',c2='shkL',L=4.2,y=.85,mouth=True,eye='white'):
+    k=L/4.2; bl=lambda i,q:c2 if 7<=q%12<=10 else c
+    loft(b,[(0,y+.12*k,.1*k,.1*k),(.22*k,y+.1*k,.32*k,.28*k),(.8*k,y+.04*k,.56*k,.5*k),(1.5*k,y,.62*k,.58*k),(2.4*k,y+.02*k,.42*k,.44*k),(3.3*k,y+.1*k,.17*k,.2*k),(3.8*k,y+.14*k,.07*k,.1*k)],bl,12)
+    b.prism([(1.35*k,y+.45*k),(1.95*k,y+1.2*k),(2.15*k,y+1.12*k),(2.2*k,y+.38*k)],-.045*k,.045*k,c); b.prism([(3.5*k,y+.12*k),(4.15*k,y+.95*k),(4.32*k,y+.88*k),(3.95*k,y+.12*k),(4.2*k,y-.4*k),(4.02*k,y-.42*k)],-.04*k,.04*k,c)
+    for s in(-1,1): b.add([(s*.45*k,y-.15*k,1.05*k),(s*1.25*k,y-.5*k,1.75*k),(s*1.15*k,y-.52*k,1.9*k),(s*.42*k,y-.2*k,1.65*k),(s*.45*k,y-.25*k,1.05*k),(s*.42*k,y-.3*k,1.65*k)],[(0,1,2,3),(4,5,2,1),(0,4,1),(3,2,5),(0,3,5,4)],c); b.ball(s*.36*k,y+.2*k,.42*k,.09*k,.11*k,.09*k,eye,8,6); b.ball(s*.4*k,y+.2*k,.35*k,.055*k,.075*k,.05*k,'black',7,5); [b.box(s*.6*k,y-.08*k,(1.0+.13*i)*k,.03,.28*k,.035*k,'shkD') for i in range(3)]; b.at(s*.36*k,y+.33*k,.42*k,0,1,0,-s*22).box(0,0,0,.22*k,.05*k,.2*k,c)
+    if mouth: b.ball(0,y-.17*k,.36*k,.29*k,.15*k,.24*k,'coralD',10,5); [b.at(-.2*k+i*.08*k,y-.08*k,(.16+.05*abs(i-2.5))*k).add([(-.035*k,0,0),(.035*k,0,0),(0,-.1*k,-.01),(0,0,.05*k)],[(0,1,2),(0,2,3),(1,3,2),(0,3,1)],'white') for i in range(6)]
+def minisub(b,c,c2,g): loft(b,[(0,.8,.3,.3),(.15,.8,.6,.58),(.7,.8,.85,.68),(2.6,.8,.85,.68),(3.6,.85,.4,.4),(4.0,.85,.2,.2)],lambda i,k:c2 if i==2 and k in(0,1,6,7) else c,14); b.ball(0,.95,.35,.58,.5,.5,'gCyan',12,7); b.ring(0,.9,.45,.66,.07,'gold','z',18,5); b.box(0,1.35,1.9,.5,.22,1.0,c2,.07); [b.box(s*.7,.75,3.4,.6,.08,.6,c2,.03) or b.ball(s*.6,.42,.3,.15,.15,.1,'gLamp',7,4) or b.tube([(s*.78,.35,1.0),(s*.78,.35,3.0)],[.17,.14],'greyD',8) for s in(-1,1)]; b.ring(0,.85,4.05,.42,.05,'gold','z',14,5)
+def turtle(b,y=.75,k=1.):
+    b=b.at(0,y,0,0,k); loft(b,[(1.0,.0,.3,.15),(1.3,.06,.75,.3),(2.1,.12,.92,.45),(2.9,.06,.68,.3),(3.3,.0,.22,.12)],lambda i,q:('moss','kelpD','kelp','moss')[(i+q//2)%4] if q<6 else 'dsand',12); b.tube([(0,.02,1.15),(0,.1,.7)],[.24,.2],'kelpL',9); b.ball(0,.16,.45,.27,.25,.34,'kelpL',11,7); [b.ball(s*.2,.24,.3,.06,.09,.06,'black',7,5) or b.ball(s*.22,.27,.26,.02,.025,.02,'gWhite',5,3) for s in(-1,1)]
+    for s in(-1,1): b.add([(s*.6,.02,1.35),(s*1.7,-.12,1.9),(s*1.55,-.14,2.35),(s*.7,.0,1.9),(s*.6,-.06,1.35),(s*.7,-.08,1.9)],[(0,1,2,3),(4,5,2,1),(0,4,1),(3,2,5),(0,3,5,4)],'kelpL'); b.add([(s*.5,.0,2.8),(s*1.0,-.08,3.35),(s*.8,-.08,3.5),(s*.35,.0,3.1),(s*.5,-.07,2.8),(s*.35,-.07,3.1)],[(0,1,2,3),(4,5,2,1),(0,4,1),(3,2,5),(0,3,5,4)],'kelpL')
+def manta(b,y=0,c='bluD',c2='shkL',g=None,k=1.):
+    b=b.at(0,y,0,0,k); P=[(0,.0),(.35,.12),(.9,.55),(2.3,1.5),(1.2,1.6),(.55,2.2),(.12,2.6)]; O=P+[(-x,z) for x,z in P[:0:-1]]; n=len(O); hh=lambda x:.24*max(0,1-abs(x)/2.3)**1.2
+    top=[(0,.3,1.1)]+[(x,hh(x)*.5,z) for x,z in O]; bot=[(0,-.2,1.1)]+[(x,-hh(x)*.35,z) for x,z in O]; b.add(top,[(0,i+1,(i+1)%n+1) for i in range(n)],c,True); b.add(bot,[(0,(i+1)%n+1,i+1) for i in range(n)],c2,True)
+    b.tube([(0,.02,2.5),(0,.05,3.6),(0,.12,4.6)],[.06,.035,.01],c,5); [b.tube([(s*.22,.05,.15),(s*.3,.0,-.3)],[.09,.04],c,6) or b.ball(s*.42,.16,.35,.07,.07,.07,'black',6,4) for s in(-1,1)]
+    if g: [b.ball(s*x,.13,z,.09,.03,.09,g,6,3) for s in(-1,1) for x,z in((.5,.9),(.9,1.1),(1.4,1.3),(.35,1.5))]
+# ---------------- swimming animals: nose toward +Z -----------------
+def fish(b,c,c2,st,k=1.):
+    """Body is built along +Z, then the shader moves the tail."""
+    cf=lambda i,q:st if i in(1,3) else (c2 if q>=6 else c); loft(b.at(0,0,0,0,k),[(.5,0,.03,.05),(.38,.0,.1,.17),(.18,.01,.14,.25),(-.02,.01,.13,.26),(-.2,0,.09,.18),(-.36,0,.035,.07)],cf,10); g=b.at(0,0,0,0,k)
+    g.prism([(-.32,.0),(-.62,.24),(-.55,.0),(-.62,-.24)],-.015,.015,c2); g.prism([(.15,.22),(-.05,.42),(-.22,.36),(-.2,.15)],-.012,.012,c2); g.prism([(.05,-.22),(-.12,-.38),(-.2,-.17)],-.012,.012,c2)
+    for s in(-1,1): g.ball(s*.1,.06,.34,.035,.05,.05,'white',7,5); g.ball(s*.125,.06,.355,.02,.032,.03,'black',6,4); g.add([(s*.12,-.04,.12),(s*.3,-.12,-.06),(s*.12,-.12,.02)],[(0,1,2),(2,1,0)],c2)
+def school(b,c,c2,st,n=7): [fish(b.at(R(-1.5,1.5),R(-.9,.9),R(-1.8,1.8)+i*.1,R(-6,6),R(.75,1.15)),c,c2,st) for i in range(n)]
+def jelly(b,c,g,k=1.):
+    b=b.at(0,0,0,0,k); A=[1.5,1.15,.8,.45,.1,-.12]; b.tube([(0,math.sin(a)*.62,0) for a in A],[math.cos(a)*.75+.01 for a in A],c,14); b.ring(0,-.04,0,.74,.05,g,'y',18,5); b.ball(0,.14,0,.38,.3,.38,g,10,6)
+    for i in range(8): a=i*math.pi/4; x,z=math.cos(a)*.6,math.sin(a)*.6; b.tube([(x,-.05,z),(x*1.05,-.7,z*1.05),(x*.8,-1.3,z*.8),(x*.95,-1.9,z*.95)],[.03,.025,.02,.006],c,4,False)
+    for i in range(4): a=i*math.pi/2+.4; x,z=math.cos(a)*.2,math.sin(a)*.2; b.tube([(x,.0,z),(x*1.4,-.5,z*1.4),(x*.8,-1.1,z*.8)],[.11,.08,.02],g,5,False)
+def seahorse(b,c,c2): b.tube([(0,-.75,.0),(0,-.62,.2),(0,-.45,.22),(0,-.25,.08),(0,.05,.0),(0,.35,.05),(0,.58,.12)],[.03,.05,.08,.13,.2,.15,.13],c,9); b.ball(0,.68,.18,.15,.16,.18,c,10,7); b.tube([(0,.65,.28),(0,.6,.55)],[.07,.055],c2,8); [b.ball(s*.12,.74,.24,.04,.05,.05,'black',6,4) for s in(-1,1)]; b.prism([(-.12,.25),(-.38,.15),(-.34,-.1),(-.12,-.12)],-.012,.012,c2); [b.box(0,.82-i*.18,.02-.05*i,.05,.12,.06,c2,.02) for i in range(5)]
+def angler(b): b=b.at(0,0,0,0,1.5); loft(b,[(.7,-.05,.1,.12),(.55,.0,.4,.42),(.2,.02,.52,.55),(-.3,.02,.36,.4),(-.75,.02,.1,.14)],lambda i,q:'purpleD' if q<6 else 'arkL',12); b.prism([(-.65,.02),(-1.15,.4),(-1.0,.02),(-1.15,-.35)],-.02,.02,'vio'); b.prism([(.1,.5),(-.15,.8),(-.4,.35)],-.02,.02,'vio'); b.ball(0,-.18,.58,.32,.12,.14,'black',9,5); [b.tube([(x,-.12,.68-abs(x)*.4),(x,-.26,.7-abs(x)*.4)],[.025,.003],'white',4) for x in(-.22,-.11,0,.11,.22)]; [b.ball(s*.28,.2,.5,.1,.1,.08,'gGold',7,5) for s in(-1,1)]; b.tube([(0,.5,.3),(0,.85,.65),(0,.7,1.0)],[.035,.025,.02],'vio',5); b.ball(0,.62,1.05,.13,.13,.13,'gTeal',8,6)
+def flipz(f):
+    """Obstacles face the runner (-Z). Swimmers face +Z, so they are turned around."""
+    def g(b): f(b.at(0,0,0,180))
+    return g
+def sphere(b): b.ball(0,0,0,1,1,1,'white',28,16)
 bpy.ops.wm.read_factory_settings(use_empty=True); os.makedirs(PREV,exist_ok=True); bpy.context.preferences.edit.use_global_undo=False
 col=tex('CR_World',lambda i,c:c); glow=tex('CR_World_Glow',lambda i,c:c if i>=NG else [0,0,0])
 MAT=bpy.data.materials.new('CR_World'); MAT.use_nodes=True; nt=MAT.node_tree; bs=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'); bs.inputs['Roughness'].default_value=.7
 for im,inp in((col,'Base Color'),(glow,'Emission Color')): t=nt.nodes.new('ShaderNodeTexImage'); t.image=im; t.interpolation='Closest'; nt.links.new(t.outputs[0],bs.inputs[inp])
-bs.inputs['Emission Strength'].default_value=1.
-ENV=[('Skyline',e_future),('Downtown',e_down),('Coast',e_coast),('Tropic',e_tropic),('Metro',e_metro),('RailYard',e_rail),('NeonCity',e_neon),('Moonlight',e_night)]
+bs.inputs['Emission Strength'].default_value=1.; FLORA=MAT.copy(); FLORA.name='CR_Flora'
+G3=[('gPink','hot'),('gCyan','bluf'),('gPurple','vio')]
+ENV=[('Reef',e_reef),('City',e_city),('Cave',e_cave),('Abyss',e_abyss)]
 for i,(n,f) in enumerate(ENV):
-    for v in range(3): RN=random.Random(i*10+v); b=B(); f(b,v); b.obj(f'Env_{n}_{v+1}','Environments')
-RN=random.Random(1)
-PR={'Veh_BusCoral':lambda b:bus(b,'coral','cream'),'Veh_BusTurq':lambda b:bus(b,'turq','gold'),'Veh_Truck':lambda b:truck(b,'blue','cream'),'Veh_TruckPurple':lambda b:truck(b,'gold','purple'),'Veh_Tram':lambda b:tram(b,'white','coral'),
-'Veh_Car':lambda b:car(b,'coral'),'Veh_CarBlue':lambda b:car(b,'blue'),'Veh_Taxi':lambda b:car(b,'gold',True),'Veh_RampA':lambda b:rampv(b,'gold','coralD','turq'),'Veh_RampB':lambda b:rampv(b,'turq','gold','coral'),
-'Obs_JumpA':jump_a,'Obs_JumpB':jump_b,'Obs_JumpC':jump_c,'Obs_SlideA':slide_a,'Obs_SlideB':slide_b,'Obs_SlideC':slide_c,'Obs_BlockA':block_a,'Obs_BlockB':block_b,'Obs_BlockC':block_c,
-'Item_Coin':coin,'Pick_Magnet':lambda b:(bubble(b,'gPink'),magnet(b)),'Pick_Jetpack':lambda b:(bubble(b,'gCyan'),jet(b)),'Pick_Boots':lambda b:(bubble(b,'gGold'),boot(b.at(0,.12,-.05))),'Pick_X2':lambda b:(bubble(b,'gPurple'),x2(b)),
-'Gear_Jetpack':jet,'Gear_Boot':lambda b:boot(b.at(0,0,0,0,.62)),'Gear_Magnet':lambda b:magnet(b.at(0,0,0,0,.6)),'Drone':drone,**{f'Board_{i+1}':(lambda b,i=i:board(b,i)) for i in range(5)}}
-for n,f in PR.items(): b=B(); f(b); b.obj(n,'Props')
+    for v in range(3): RN=random.Random(i*10+v+3); b=B(); f(b,v); b.obj(f'Env_{n}_{v+1}','Environments')
+PR={
+'Jump_Reef1':chest,'Jump_Reef2':hedge,'Slide_Reef1':sl_coral,'Slide_Reef2':sl_wood,'Block_Reef1':octopus,'Block_Reef2':clam,'Long_Reef1':lambda b:sub(b,'ylw','ylwD','gCyan'),'Long_Reef2':boat,'Move_Reef1':turtle,'Move_Reef2':lambda b:minisub(b,'tang','cream','gCyan'),
+'Ramp_Reef':lambda b:ramp(b,'wreck','wreckD','gGold',lambda d:(wreckhull(d,0,0,4.5,9,2.05,1.7),d.box(0,2.3,4.5,2.1,.28,9,'wood',.04),[d.box(s*.95,.2,.6+i*2.6,.14,2.2,.2,'wreckD') for s in(-1,1) for i in range(4)])),
+'Jump_City1':fallen,'Jump_City2':urns,'Slide_City1':sl_stone,'Slide_City2':sl_banner,'Block_City1':head,'Block_City2':stump,'Long_City1':lambda b:wallrun(b,'marb','marb2','gCyan'),'Long_City2':lambda b:sub(b,'bluf','bluD','gGold'),'Move_City1':shark,'Move_City2':lambda b:minisub(b,'ylw','bluD','gCyan'),'Ramp_City':lambda b:ramp(b,'marb2','marb','gCyan',lambda d:wallrun(d,'marb','marb2','gCyan')),
+'Jump_Cave1':lowcrystal,'Jump_Cave2':ridge,'Slide_Cave1':sl_stal,'Slide_Cave2':lambda b:(sl_stal(b),b.box(0,1.12,.3,2.0,.1,.14,'gTeal')),'Block_Cave1':bigcrystal,'Block_Cave2':crystalrock,'Long_Cave1':lambda b:geode(b,'crk','crkL',G3),'Long_Cave2':lambda b:sub(b,'vio','purpleD','gPink'),'Move_Cave1':lambda b:shark(b,'vio','lilac',eye='gPink'),'Move_Cave2':lambda b:minisub(b,'hot','purpleD','gPink'),
+'Ramp_Cave':lambda b:ramp(b,'crk','crkL','gPink',lambda d:([rock(d,0,.9,1.1+i*1.7,1.0,1.1,1.1,('crk','csl')[i%2],8,4) for i in range(5)],d.box(0,2.25,4.5,2.1,.33,9,'crkL',.08),[d.box(s*1.02,2.33,1+i*1.75,.05,.16,.8,'gCyan') for s in(-1,1) for i in range(5)])),
+'Jump_Abyss1':urchins,'Jump_Abyss2':pipe,'Slide_Abyss1':sl_eel,'Slide_Abyss2':sl_chain,'Block_Abyss1':vent,'Block_Abyss2':mine,'Long_Abyss1':lambda b:sub(b,'rust','rustD','gOrange'),'Long_Abyss2':lambda b:(b.box(0,.1,4.5,2.05,2.45,8.8,'arkL',.08),[b.box(0,.2,.5+i*.9,2.12,2.25,.16,'ark') for i in range(10)],b.box(0,1.0,.04,1.3,.9,.08,'gTeal',.04),[b.box(s*1.07,1.7,4.5,.04,.14,8,'gTeal') for s in(-1,1)]),'Move_Abyss1':lambda b:shark(b,'arkL','shk',eye='gRed'),'Move_Abyss2':lambda b:minisub(b,'greyD','rust','gOrange'),
+'Ramp_Abyss':lambda b:ramp(b,'greyD','rust','gTeal',lambda d:(d.box(0,.1,4.5,2.05,2.5,9,'arkL',.06),[d.box(0,.2,.5+i*.95,2.12,2.2,.16,'ark') for i in range(9)],[d.box(s*1.07,1.8,4.5,.04,.14,8.4,'gTeal') for s in(-1,1)])),
+'Life_Clown':lambda b:school(b,'tang','tang','white',6),'Life_Tang':lambda b:school(b,'bluf','bluD','lem',7),'Life_Gold':lambda b:school(b,'lem','tang','lem',6),'Life_Glow':lambda b:school(b,'arkL','bluD','gTeal',7),'Life_Puff':lambda b:fish(b.at(0,0,0,0,1.5),'hot','vio','pink'),'Life_JellyPink':lambda b:jelly(b,'hot','gPink'),'Life_JellyBlue':lambda b:jelly(b,'bluf','gCyan',1.15),'Life_JellyViolet':lambda b:jelly(b,'vio','gPurple',1.4),
+'Life_Turtle':flipz(lambda b:turtle(b.at(0,0,-2),0)),'Life_Shark':flipz(lambda b:shark(b.at(0,0,-2.6),'shk','shkL',5.4,0)),'Life_Manta':flipz(lambda b:manta(b.at(0,0,-1.6),0,'bluD','shkL')),'Life_MantaGlow':flipz(lambda b:manta(b.at(0,0,-1.6),0,'arkD','bluD','gTeal',1.25)),'Life_Seahorse':lambda b:seahorse(b.at(0,0,0,0,1.5),'lem','tang'),'Life_Angler':angler,
+'Chaser_Shark':flipz(lambda b:shark(b.at(0,0,-1.5),'bluf','shkL',3.3,0)),'Fx_Sphere':sphere,
+'Item_Coin':coin,'Item_Gem':gem,'Pick_Magnet':lambda b:(bubble(b,'gPink'),magnet(b)),'Pick_Jetpack':lambda b:(bubble(b,'gCyan'),jet(b)),'Pick_Boots':lambda b:(bubble(b,'gGold'),boot(b.at(0,.12,-.05))),'Pick_X2':lambda b:(bubble(b,'gPurple'),x2(b)),'Pick_Shield':lambda b:(bubble(b,'gBlue'),shieldicon(b.at(0,0,0,0,.95))),'Pick_Boost':lambda b:(bubble(b,'gOrange'),rocket(b.at(0,0,0,0,.95,0,-22))),
+'Gear_Jetpack':jet,'Gear_Boot':lambda b:boot(b.at(0,0,0,0,.62)),'Gear_Magnet':lambda b:magnet(b.at(0,0,0,0,.6)),**{f'Board_{i+1}':(lambda b,i=i:board(b,i)) for i in range(5)}}
+for n,f in PR.items(): RN=random.Random(len(n)*7+sum(map(ord,n))); b=B(); f(b); b.obj(n,'Props')
 for n,(o,t) in ALL.items(): print('TRIS',n,t)
+print('BOUNDS',{n:tuple(round(x,2) for v in (o.bound_box[0],o.bound_box[6]) for x in v) for n,(o,_) in ALL.items() if n.split('_')[0] in('Jump','Slide','Block','Long','Move','Ramp')})
 # ---------------- previews -----------------
 sc=bpy.context.scene; cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.clip_end=400
 L=bpy.data.objects.new('sun',bpy.data.lights.new('sun','SUN')); sc.collection.objects.link(L); W=bpy.data.worlds.new('w'); sc.world=W; W.use_nodes=True; bg=next(n for n in W.node_tree.nodes if n.type=='BACKGROUND')
@@ -384,21 +415,39 @@ sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'; U=
 def look(p,t): cam.location=U(*p); cam.rotation_euler=(U(*t)-U(*p)).to_track_quat('-Z','Y').to_euler()
 def render(cs,n,w,h): sc.render.resolution_x=w; sc.render.resolution_y=h; sc.render.filepath=os.path.join(PREV,n); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(c) for c in cs]
 def put(n,x=0,y=0,z=0,ry=0): c=ALL[n][0].copy(); c.hide_render=False; c.location=U(x,y,z); c.rotation_euler=(0,0,math.radians(ry)); sc.collection.objects.link(c); return c
-SK={'Skyline':(.55,.8,.95,3.4,1,.9),'Downtown':(.98,.74,.55,3.2,1,.8),'Coast':(.5,.83,.95,3.6,1,1),'Tropic':(.6,.88,.85,3.3,1,.9),'Metro':(.75,.8,.9,1.0,1,1.1),'RailYard':(.96,.7,.5,3.,1,.7),'NeonCity':(.14,.1,.3,.5,2,.8),'Moonlight':(.1,.16,.34,.7,2,.9)}
-cam.data.angle=math.radians(62); L.rotation_euler=(math.radians(42),math.radians(12),math.radians(150))
-for n,_ in ENV:
-    r,g,bb,e,em,a=SK[n]; bg.inputs[0].default_value=(r**2.2,g**2.2,bb**2.2,1); bg.inputs[1].default_value=a; L.data.energy=e; bs.inputs['Emission Strength'].default_value=em*.8
-    cs=[put(f'Env_{n}_{k%3+1}',0,0,k*40) for k in range(4)]+[put('Veh_BusCoral',-2.4,0,22),put('Obs_JumpA',0,0,17),put('Obs_SlideA',2.4,0,20)]+[put('Item_Coin',0,.85,8+i*1.6) for i in range(5)]
-    look((0,3.9,1.0),(0,1.9,14)); render(cs,f'env_{n}.png',560,760)
-bg.inputs[0].default_value=(.35,.42,.55,1); bg.inputs[1].default_value=.8; L.data.energy=3; bs.inputs['Emission Strength'].default_value=.7
-cam.data.type='ORTHO'; cs=[]; row=[k for k in PR if k.startswith('Veh')]
-for i,k in enumerate(row): cs.append(put(k,-13.5+(i%5)*6.2,(1-i//5)*5.6,0,0)); cs[-1].rotation_euler=(0,0,math.radians(-52))
-cam.data.ortho_scale=33; look((0,10.5,-40),(0,4.4,0)); render(cs,'vehicles.png',1700,760)
-cs=[put(k,-12+(i%9)*3.0,3.4*(1-i//9),0) for i,k in enumerate([k for k in PR if k.startswith('Obs')])]
-for c in cs: c.rotation_euler=(0,0,math.radians(-25))
-cam.data.ortho_scale=28; look((0,6,-40),(0,2.6,0)); render(cs,'obstacles.png',1700,560)
-cs=[]
-for i,k in enumerate([k for k in PR if k.split('_')[0] in('Item','Pick','Gear','Drone')]): cs.append(put(k,-6.8+i*1.7,2.3,0)); cs[-1].rotation_euler=(0,0,math.radians(-22 if k!='Drone' else 160))
-for i in range(5): c=put(f'Board_{i+1}',-4.8+i*2.4,.2,0); c.rotation_euler=(math.radians(-55),0,math.radians(25)); cs.append(c)
-cam.data.ortho_scale=16.4; look((0,2.4,-40),(0,1.25,0)); render(cs,'items.png',1700,520)
+SK={'Reef':(.1,.62,.78,3.4,1,1.),'City':(.08,.4,.68,2.6,1,.9),'Cave':(.16,.08,.36,1.6,1.6,.9),'Abyss':(.02,.07,.17,1.0,2,.9)}
+bg.inputs[0].default_value=(.35,.55,.7,1); bg.inputs[1].default_value=.9; L.data.energy=3; bs.inputs['Emission Strength'].default_value=.7
+if '--envs' in sys.argv:
+    cam.data.angle=math.radians(62); L.rotation_euler=(math.radians(42),math.radians(12),math.radians(150))
+    for n,_ in ENV:
+        r,g,bb,e,em,a=SK[n]; bg.inputs[0].default_value=(r,g,bb,1); bg.inputs[1].default_value=a; L.data.energy=e; bs.inputs['Emission Strength'].default_value=em*.8
+        cs=[put(f'Env_{n}_{k%3+1}',0,0,k*40) for k in range(4)]+[put('Item_Coin',0,.85,8+i*1.6) for i in range(5)]+[put(f'Jump_{n}1',-2.4,0,14),put(f'Slide_{n}1',0,0,18),put(f'Block_{n}1',2.4,0,16)]
+        look((0,3.9,1.0),(0,1.9,14)); render(cs,f'env_{n}.png',560,760)
+L.rotation_euler=(math.radians(42),math.radians(12),math.radians(-20)); cam.data.type='ORTHO'
+def sheet(keys,cols,dx,dy,scale,fn,w,h,ry=-28):
+    cs=[]
+    for i,k in enumerate(keys): c=put(k,(i%cols-(cols-1)/2)*dx,-(i//cols)*dy,0); c.rotation_euler=(0,0,math.radians(ry)); cs.append(c)
+    rows=(len(keys)-1)//cols; cam.data.ortho_scale=scale; look((0,5-rows*dy/2,-40),(0,.9-rows*dy/2,0)); render(cs,fn,w,h)
+K=lambda *p:[k for k in PR if k.split('_')[0] in p]
+sheet(K('Jump','Slide','Block'),8,2.9,3.4,24.5,'obstacles.png',1800,820); sheet(K('Long','Ramp'),4,8,4.9,33,'long.png',1800,950,-58); sheet(K('Move','Life','Chaser'),8,4.4,4.2,36,'life.png',1800,680,-150)
+sheet(K('Item','Pick','Gear')+[f'Board_{i+1}' for i in range(5)],8,1.8,1.8,15,'items.png',1800,560)
+if '--pics' in sys.argv:
+    # Transparent shop pictures.
+    D=sys.argv[sys.argv.index('--pics')+1]; RN=random.Random(5)
+    def heart(b,c='hot',c2='coral'): b.ball(-.2,.16,0,.26,.26,.17,c,16,10); b.ball(.2,.16,0,.26,.26,.17,c,16,10); b.prism([(.0,.0)]*3,0,0,c) if False else [b.at(0,-.02,0,0,1,0,45).box(0,-.23,0,.44,.44,.27,c,.1)]; b.ball(-.24,.27,-.13,.07,.05,.04,'gWhite',8,5); b.box(0,.02,-.17,.09,.3,.05,'white',.02); b.box(0,.125,-.17,.3,.09,.05,'white',.02)
+    def bolt(b): P=[(.12,.5),(-.3,-.06),(-.03,-.06),(-.14,-.5),(.3,.1),(.04,.1)]; b.add([(x,y,z) for z in(-.09,.09) for x,y in P],[tuple(range(6)),tuple(range(6,12))]+[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],['gGold','gGold']+['orange']*6)
+    def bubbles(*c):
+        def f(b): [b.ball(x,y,z,r,r,r,c[i%len(c)],16,10) or b.ball(x-r*.35,y+r*.4,z-r*.75,r*.18,r*.14,r*.1,'gWhite',7,4) for i,(x,y,z,r) in enumerate(((.12,.12,0,.27),(-.26,-.1,.05,.18),(.02,-.33,0,.13),(.34,-.22,.05,.1),(-.18,.33,.05,.1),(-.38,.2,.05,.06),(.36,.4,.05,.07)))]
+        return f
+    def loot(*top):
+        def f(b): chest(b.at(0,-.35,-.3,0,.62)); [g(b.at(x,y,.05,0,k)) for g,x,y,k in top]
+        return f
+    PIC={'coin':coin,'gem':gem,'magnet':magnet,'jetpack':jet,'boots':lambda b:boot(b.at(0,.1,-.05)),'double':x2,'shield':shieldicon,'boost':bolt,'magnet_range':lambda b:(magnet(b.at(0,.05,0,0,.75)),[b.ring(0,.05,.1,r,.022,'gCyan','z',26,5,20,160) for r in(.46,.58)]),'start_boost':lambda b:rocket(b.at(0,0,0,0,.95,0,-28)),
+     'revive':heart,'board_charge':lambda b:(board(b.at(0,-.05,0,55,.62,0,0),0),bolt(b.at(.22,.2,-.4,0,.5))),'head_start':lambda b:(rocket(b.at(-.16,.05,.1,0,.8,0,-24)),bolt(b.at(.24,-.15,-.2,0,.55))),
+     'bundle_starter':loot((coin,-.22,.2,.5),(heart,.2,.22,.5)),'bundle_diver':loot((heart,-.25,.2,.5),(rocket,.02,.3,.5),(coin,.28,.18,.45)),'bundle_treasure':loot((coin,-.3,.16,.5),(coin,0,.3,.55),(coin,.3,.16,.5)),
+     'trail_bubbles':bubbles('gCyan','white'),'trail_gold':bubbles('gGold','gold'),'trail_petals':bubbles('gPink','hot'),'trail_neon':bubbles('gTeal','gPurple','gBlue'),'trail_pearl':bubbles('white','lilac','gGold'),**{f'board_{i+1}':(lambda b,i=i:board(b.at(0,0,0,62,.62,0,-24),i)) for i in range(5)}}
+    sc.render.film_transparent=True; bg.inputs[0].default_value=(.75,.85,1,1); bg.inputs[1].default_value=.9; L.data.energy=3.4; L.rotation_euler=(math.radians(38),math.radians(-18),math.radians(-24)); bs.inputs['Emission Strength'].default_value=.55; bs.inputs['Roughness'].default_value=.35
+    for n,f in PIC.items():
+        b=B(); f(b); o=b.obj('Pic_'+n,'Pics'); c=put('Pic_'+n,0,0,0); c.rotation_euler=(0,0,math.radians(-20 if n[:5] not in('board','trail') else 0)); bpy.context.view_layer.update(); pts=[c.matrix_world@V(q) for q in c.bound_box]; mid=sum(pts,V())/8
+        w=max(max(p.x for p in pts)-min(p.x for p in pts),max(p.z for p in pts)-min(p.z for p in pts)); cam.data.ortho_scale=w*1.12; cam.location=mid+V((0,6,1.4)); cam.rotation_euler=(mid-cam.location).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x=sc.render.resolution_y=256; sc.render.filepath=os.path.join(D,'pic_'+n+'.png'); bpy.ops.render.render(write_still=True); bpy.data.objects.remove(c)
 print('DONE')

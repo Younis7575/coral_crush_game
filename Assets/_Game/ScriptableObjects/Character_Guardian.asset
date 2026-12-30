@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 768b4a504519a49afa5a35c3adc89594, type: 3}
+  m_Name: Character_Guardian
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.CharacterData
+  id: guardian
+  displayName: Ocean Guardian
+  tagline: Keeper of the sunken city
+  rarity: 2
+  currency: 0
+  price: 5000
+  portrait: {fileID: 21300000, guid: 1d2860e49a3a84ae28a9b6eac9643b35, type: 3}
+  accent: {r: 0.18431373, g: 0.64705884, b: 0.5411765, a: 1}
+  prefab: {fileID: 6631391295813308490, guid: 278f1d8d2d75e471089638eacc26b50b, type: 3}

@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca299040db3f74e54a661b5d4d3e6a8d, type: 3}
+  m_Name: World_City
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.ThemeConfig
+  id: city
+  displayName: Sunken City
+  tagline: Palaces that forgot the sun
+  unlockLevel: 3
+  portrait: {fileID: 21300000, guid: 2c3121ec6193e4c0c87586af0fc31557, type: 3}
+  music: {fileID: 8300000, guid: 0750a297a914a460c815e5d84677a744, type: 3}
+  skyTop: {r: 0.30980393, g: 0.7529412, b: 0.9098039, a: 1}
+  skyHorizon: {r: 0.10980392, g: 0.43529412, b: 0.6509804, a: 1}
+  skyBottom: {r: 0.039215688, g: 0.18431373, b: 0.36078432, a: 1}
+  glow: 0.5
+  surface: 0.55
+  caustics: 0.8
+  rays: 0.5
+  rayColor: {r: 0.65882355, g: 0.89411765, b: 1, a: 1}
+  fogColor: {r: 0.11372549, g: 0.42352942, b: 0.61960787, a: 1}
+  fogStart: 38
+  fogEnd: 140
+  sunColor: {r: 0.8392157, g: 0.94509804, b: 1, a: 1}
+  sunIntensity: 1.15
+  sunRotation: {x: 44, y: 34, z: 0}
+  ambientSky: {r: 0.43529412, g: 0.6901961, b: 0.84705883, a: 1}
+  ambientEquator: {r: 0.29803923, g: 0.50980395, b: 0.68235296, a: 1}
+  ambientGround: {r: 0.27450982, g: 0.40784314, b: 0.5411765, a: 1}
+  segments:
+  - {fileID: 3213876701125180610, guid: b6749cffc8d0b413492d2c4b8df3d652, type: 3}
+  - {fileID: 4209066297366381897, guid: cb05e4fa79044476fa25573035f855cb, type: 3}
+  - {fileID: 6871342978591148023, guid: 813aa05f9d60947928bae107f9ddf7e8, type: 3}
+  obstacles:
+  - type: 1
+    prefabs:
+    - {fileID: 8606146595312680743, guid: cc4ac3e7e42194a4ea4b0a30bd58b89e, type: 3}
+    - {fileID: 7563606666313054535, guid: 4c3e5f31de3b941af9fa245f5d43a102, type: 3}
+  - type: 2
+    prefabs:
+    - {fileID: 1165282657800583230, guid: e3c4d5e33d78544c6a4eb3c6bd016a7d, type: 3}
+    - {fileID: 8437757000626867720, guid: 59cda69bb79e440b4ae3963019dfa09a, type: 3}
+  - type: 3
+    prefabs:
+    - {fileID: 1775851004217820120, guid: 45d98f2c5146c434eb81ad433c6b8e68, type: 3}
+    - {fileID: 6723418831536138181, guid: d8476b4465ff54bfe9e2f8b97a14e850, type: 3}
+  - type: 4
+    prefabs:
+    - {fileID: 7544121374321163275, guid: f68b8fdc00be247f1affa4e14e87c626, type: 3}
+    - {fileID: 4146097853834187764, guid: 51540d609946c455eabb8a1a66c233a2, type: 3}
+  - type: 5
+    prefabs:
+    - {fileID: 6583718574407415515, guid: 1c43fadd7b979428c922c55ff8765bb1, type: 3}
+    - {fileID: 7529244088307575977, guid: 9861031602aff4020a7ec1dcd0da9b42, type: 3}
+  - type: 6
+    prefabs:
+    - {fileID: 264280979468232685, guid: b8ace8efe59f941838880deac859388d, type: 3}
+  creatures:
+  - {fileID: 4677982431069208047, guid: 02f2b20ae0ede4f3fb193c51d3dc4cb0, type: 3}
+  - {fileID: 4669822460525526800, guid: e8545172f101948ee8b7ea8219be73c2, type: 3}
+  - {fileID: 1168694590758450218, guid: 8f902d6670bf04f2388b39dcad5c27dc, type: 3}
+  - {fileID: 7453545925472535716, guid: 395eced17f744463d829039bf77dd2db, type: 3}
+  - {fileID: 5903721466859772946, guid: 32d473dcc1ad44c32a940e01e4ae15ec, type: 3}
+  - {fileID: 2597031512622795810, guid: 8e8662ed0538749dc9dd50fca55966fa, type: 3}

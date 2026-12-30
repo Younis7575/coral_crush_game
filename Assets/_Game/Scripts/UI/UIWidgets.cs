@@ -25,7 +25,7 @@ namespace EndlessRunner
     /// <summary>Button with press scaling. Ignores time scale so it works while paused.</summary>
     public sealed class UIButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
-        public event Action Clicked; public bool Interactable = true; public bool Pulse; private float scale = 1f, target = 1f;
+        public event Action Clicked; public UIGradient Face; public Image Lip, Icon; public TMPro.TextMeshProUGUI Label; public bool Interactable = true; public bool Pulse; private float scale = 1f, target = 1f;
         public void OnPointerDown(PointerEventData e) { if (Interactable) target = 0.92f; }
         public void OnPointerUp(PointerEventData e) => target = 1f;
         public void OnPointerClick(PointerEventData e) => Click();
@@ -39,6 +39,9 @@ namespace EndlessRunner
             scale = Mathf.Lerp(scale, t, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime)); if (Mathf.Abs(scale - t) < 0.0005f) scale = t; transform.localScale = new Vector3(scale, scale, 1f);
         }
     }
+
+    /// <summary>Turns horizontal drags into rotation of the menu runner.</summary>
+    public sealed class DragArea : MonoBehaviour, IDragHandler, IPointerDownHandler { public event Action<float> Dragged; public void OnPointerDown(PointerEventData e) { } public void OnDrag(PointerEventData e) => Dragged?.Invoke(e.delta.x / Mathf.Max(1, Screen.width)); }
 
     /// <summary>Keeps content inside the display cutout.</summary>
     public sealed class SafeArea : MonoBehaviour
@@ -59,6 +62,8 @@ namespace EndlessRunner
     {
         private CanvasGroup group; private float a; private bool shown; public RectTransform Slide; public float SlideDistance = 90f; private Vector2 home; private bool ready;
         public bool Shown => shown;
+        /// <summary>Moves the resting position of the sliding card.</summary>
+        public void SetHome(Vector2 p) { Init(); home = p; }
         private void Init() { if (ready) return; ready = true; group = GetComponent<CanvasGroup>(); if (Slide != null) home = Slide.anchoredPosition; }
         public void Show(bool on, bool instant = false)
         {

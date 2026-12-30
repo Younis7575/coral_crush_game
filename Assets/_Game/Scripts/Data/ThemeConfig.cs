@@ -1,18 +1,32 @@
+using System;
 using UnityEngine;
 
 namespace EndlessRunner
 {
-    /// <summary>Complete look of one environment. Change the asset, not the code.</summary>
-    [CreateAssetMenu(menuName = "Coral Rush/Theme")]
+    /// <summary>Prefab choices for one cell type.</summary>
+    [Serializable] public sealed class PrefabSet { public CellType type; public GameObject[] prefabs; }
+
+    /// <summary>One world: its look, track pieces, obstacles, creatures and music. Change the asset, not the code.</summary>
+    [CreateAssetMenu(menuName = "Coral Rush/World")]
     public sealed class ThemeConfig : ScriptableObject
     {
+        public string id;
         public string displayName;
-        [Header("Sky")]
+        public string tagline;
+        [Tooltip("Player level that opens this world.")]
+        public int unlockLevel = 1;
+        public Sprite portrait;
+        public AudioClip music;
+        [Header("Water")]
         public Color skyTop = Color.blue;
         public Color skyHorizon = Color.white;
         public Color skyBottom = Color.gray;
-        [Range(0f, 1f)] public float stars;
-        [Range(0f, 1f)] public float clouds = 0.5f;
+        [Tooltip("Strength of the glow map: 0 is a bright world, 1 is a dark one.")]
+        [Range(0f, 1f)] public float glow;
+        [Range(0f, 1f)] public float surface = 0.5f;
+        [Range(0f, 2f)] public float caustics = 1f;
+        [Range(0f, 1f)] public float rays = 0.5f;
+        public Color rayColor = Color.white;
         [Header("Fog")]
         public Color fogColor = Color.white;
         public float fogStart = 60f;
@@ -24,10 +38,11 @@ namespace EndlessRunner
         public Color ambientSky = Color.gray;
         public Color ambientEquator = Color.gray;
         public Color ambientGround = Color.gray;
-        [Header("World")]
+        [Header("Content")]
         [Tooltip("Interchangeable segments, each GameplayConfig.segmentLength long.")]
         public GameObject[] segments;
-        [Tooltip("Optional per theme obstacle sets. Empty entries use the spawner defaults.")]
-        public GameObject[] vehicles;
+        public PrefabSet[] obstacles;
+        [Tooltip("Decorative animals beside and above the track.")]
+        public GameObject[] creatures;
     }
 }

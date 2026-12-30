@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e167512eb04f4062b6c7a4f0591ed3e, type: 3}
+  m_Name: Bundle_starter
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.BundleData
+  id: bundle_starter
+  displayName: Starter pack
+  tagline: 3 board charges, 2 revives and 1 head start. One per player.
+  rarity: 1
+  currency: 0
+  price: 1200
+  portrait: {fileID: 21300000, guid: a1af57d8fbe2249c5962648dc3b8a100, type: 3}
+  items:
+  - itemId: board_charge
+    count: 3
+  - itemId: revive
+    count: 2
+  - itemId: head_start
+    count: 1
+  coins: 0
+  oneTime: 1
+  icon: ic_bundle
+  color: {r: 1, g: 0.7764706, b: 0.18039216, a: 1}

@@ -7,10 +7,10 @@ namespace EndlessRunner
     {
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Transform boardRoot;
-        [SerializeField] private GameObject jetpackModel, bootsModel, bootsModelRight, magnetModel;
+        [SerializeField] private GameObject jetpackModel, bootsModel, bootsModelRight, magnetModel, shieldModel;
         [SerializeField] private float leanAngle = 13f;
         private GameObject characterInstance, boardInstance; private CharacterData shownCharacter; private HoverboardData shownBoard;
-        private float lean, boardTime;
+        private float lean, boardTime, shieldPop; private SkinData skin;
 
         public PlayerMotor Motor { get; private set; }
         public CharacterVisual Visual { get; private set; }
@@ -27,8 +27,13 @@ namespace EndlessRunner
             Motor.SlideStarted += r => Visual?.OnSlide(r && !OnBoard);
             Motor.SlideEnded += () => Visual?.OnSlideEnd();
             Motor.LaneChanged += d => Visual?.OnDodge(d, Motor, OnBoard);
-            SetAttachments(false, false, false);
+            SetAttachments(false, false, false); SetShield(false);
         }
+
+        /// <summary>Colours the runner's outfit. Kept when the character changes.</summary>
+        public void SetSkin(SkinData s) { skin = s; if (characterInstance == null || s == null || s.material == null) return; foreach (var r in characterInstance.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.sharedMaterial = s.material; }
+        /// <summary>Shows the protective bubble.</summary>
+        public void SetShield(bool on) { if (shieldModel == null || shieldModel.activeSelf == on) return; shieldPop = 0f; shieldModel.transform.localScale = Vector3.zero; shieldModel.SetActive(on); }
 
         public void SetCharacter(CharacterData c)
         {
@@ -42,6 +47,7 @@ namespace EndlessRunner
             Dock(jetpackModel, "Chest"); Dock(bootsModel, "FootL"); Dock(bootsModelRight, "FootR"); Dock(magnetModel, "HandR");
             Visual = characterInstance.GetComponentInChildren<CharacterVisual>();
             if (Visual != null) { Visual.FootDown += RaiseFoot; Visual.OnIdle(); }
+            SetSkin(skin);
         }
 
         public void SetBoardModel(HoverboardData b)
@@ -61,7 +67,7 @@ namespace EndlessRunner
             if (magnetModel != null) magnetModel.SetActive(magnet);
         }
 
-        public void ResetRun() { Motor.Reset(); SetOnBoard(false); SetAttachments(false, false, false); lean = 0f; Apply(0f); }
+        public void ResetRun() { Motor.Reset(); SetOnBoard(false); SetAttachments(false, false, false); SetShield(false); lean = 0f; visualRoot.localRotation = Quaternion.identity; Apply(0f); }
 
         /// <summary>Advances the simulation and presentation by one frame.</summary>
         public void Tick(float dt, float speed) { Motor.Tick(dt, speed); Visual?.Tick(Motor, OnBoard, speed, dt); Apply(dt); }
@@ -72,6 +78,7 @@ namespace EndlessRunner
             float target = Motor.ChangingLane ? Mathf.Clamp(Motor.LaneX(Motor.Lane) - Motor.X, -1f, 1f) : 0f;
             lean = Mathf.Lerp(lean, target, 1f - Mathf.Exp(-14f * dt)); boardTime += dt;
             bool riding = OnBoard && !Motor.Flying; if (boardRoot.gameObject.activeSelf != riding) boardRoot.gameObject.SetActive(riding);
+            if (shieldModel != null && shieldModel.activeSelf && shieldPop < 1f) { shieldPop = Mathf.Min(1f, shieldPop + dt * 4f); shieldModel.transform.localScale = Vector3.one * Mathf.SmoothStep(0f, 1f, shieldPop); }
             float bob = riding ? 0.24f + Mathf.Sin(boardTime * 5f) * 0.035f : 0f;
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
             visualRoot.localRotation = Quaternion.Euler(0f, lean * leanAngle, -lean * leanAngle * (OnBoard ? 1.4f : 0.5f));
@@ -92,6 +99,13 @@ namespace EndlessRunner
             for (int i = 0; i < t.childCount; i++) { var r = FindDeep(t.GetChild(i), n); if (r != null) return r; }
             return null;
         }
+
+        /// <summary>Turns the model in the menu preview.</summary>
+        public void Spin(float degrees) => visualRoot.Rotate(0f, degrees, 0f, Space.Self);
+
+        /// <summary>Shows the runner standing on the board, for the shop.</summary>
+        public void PoseOnBoard(bool on) { SetOnBoard(on); visualRoot.localPosition = new Vector3(0f, on ? 0.24f : 0f, 0f); if (on) Visual?.OnBoardPose(); else Visual?.OnIdle(); }
+        public void FaceFront() => visualRoot.localRotation = Quaternion.identity;
 
         private void RaiseFoot() { if (Motor.Grounded && !OnBoard && !Motor.Sliding) FootDown?.Invoke(); }
     }

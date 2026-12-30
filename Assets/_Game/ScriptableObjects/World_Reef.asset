@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca299040db3f74e54a661b5d4d3e6a8d, type: 3}
+  m_Name: World_Reef
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.ThemeConfig
+  id: reef
+  displayName: Coral Reef
+  tagline: Warm light and dancing fish
+  unlockLevel: 1
+  portrait: {fileID: 21300000, guid: 329645bd1ac4d4c2aaec9d514064e532, type: 3}
+  music: {fileID: 8300000, guid: 8f4258b4a1c224320b2c21c6bb482304, type: 3}
+  skyTop: {r: 0.56078434, g: 0.9411765, b: 1, a: 1}
+  skyHorizon: {r: 0.18431373, g: 0.7058824, b: 0.8392157, a: 1}
+  skyBottom: {r: 0.043137256, g: 0.36078432, b: 0.5254902, a: 1}
+  glow: 0.15
+  surface: 0.8
+  caustics: 0.9
+  rays: 0.55
+  rayColor: {r: 0.7490196, g: 0.9647059, b: 1, a: 1}
+  fogColor: {r: 0.18431373, g: 0.65882355, b: 0.8, a: 1}
+  fogStart: 42
+  fogEnd: 150
+  sunColor: {r: 1, g: 0.9411765, b: 0.8, a: 1}
+  sunIntensity: 1
+  sunRotation: {x: 48, y: -32, z: 0}
+  ambientSky: {r: 0.47058824, g: 0.7490196, b: 0.8392157, a: 1}
+  ambientEquator: {r: 0.30980393, g: 0.5764706, b: 0.68235296, a: 1}
+  ambientGround: {r: 0.36078432, g: 0.49803922, b: 0.53333336, a: 1}
+  segments:
+  - {fileID: 3743075664719630662, guid: 05dbd6f4e4b3e4ee9a5ff5c0797e1dcc, type: 3}
+  - {fileID: 2316594602576214881, guid: 55ffba0ce059a4cedb7438f64df505e0, type: 3}
+  - {fileID: 8717440547151123472, guid: 94309e6efa5484291bf84e23f3235b0f, type: 3}
+  obstacles:
+  - type: 1
+    prefabs:
+    - {fileID: 3442228990525003817, guid: 068dc6f142bf7457795ce929061ff807, type: 3}
+    - {fileID: 6843184977166468985, guid: 87265ed4b9b4d4743a47cc83485e48c5, type: 3}
+  - type: 2
+    prefabs:
+    - {fileID: 1246804664245658022, guid: 329c15c9263c84736ae02e3dc792a9d3, type: 3}
+    - {fileID: 8406130476566681780, guid: 017aa0760d79d46a9b093c79e9ae26a2, type: 3}
+  - type: 3
+    prefabs:
+    - {fileID: 6060733397501693145, guid: 6e71423bf57344d2bbf1692e6faec681, type: 3}
+    - {fileID: 7091142869708247186, guid: ec494e89b6bc84542848da37c4c53286, type: 3}
+  - type: 4
+    prefabs:
+    - {fileID: 4179087006577960660, guid: 9a804bce1764d4f02bc48da7d69964d0, type: 3}
+    - {fileID: 2521514618215182210, guid: 33d487f0c730c4a3c8d3048fa63d6202, type: 3}
+  - type: 5
+    prefabs:
+    - {fileID: 3794622035974084350, guid: 25af679a29ab144969f00be3a171ac3f, type: 3}
+    - {fileID: 8761734092676275202, guid: 8548aeb5abbef4b10bd70e29288a846d, type: 3}
+  - type: 6
+    prefabs:
+    - {fileID: 6957080022209969233, guid: 9e1683a56a3464ee293fe7602af970f1, type: 3}
+  creatures:
+  - {fileID: 9214138509144175934, guid: f442feff98ab0422186d8529692dc8d1, type: 3}
+  - {fileID: 4669822460525526800, guid: e8545172f101948ee8b7ea8219be73c2, type: 3}
+  - {fileID: 5903721466859772946, guid: 32d473dcc1ad44c32a940e01e4ae15ec, type: 3}
+  - {fileID: 2597031512622795810, guid: 8e8662ed0538749dc9dd50fca55966fa, type: 3}
+  - {fileID: 948865368222875097, guid: 3ef7b6bcb822c42c7ad81af522c268ff, type: 3}
+  - {fileID: 7435496020545056986, guid: 2337bb1150235417ea3bc8f52d790085, type: 3}
+  - {fileID: 1168694590758450218, guid: 8f902d6670bf04f2388b39dcad5c27dc, type: 3}
+  - {fileID: 6724614459890250640, guid: 2a9f2a0cef05841cd9b9a8324fe5243a, type: 3}

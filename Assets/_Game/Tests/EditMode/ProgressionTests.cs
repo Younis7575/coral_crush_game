@@ -1,46 +1,140 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace EndlessRunner.Tests
 {
+    /// <summary>Database, economy, missions and power-ups, using the shipped catalogue and a temporary database file.</summary>
     public sealed class ProgressionTests
     {
-        private string path; private GameCatalog cat; private SaveSystem save;
+        private string dir, path; private GameCatalog cat; private PlayerStore store; private EconomyService eco; private DateTime now;
         [SetUp] public void SetUp()
         {
-            path = Path.Combine(Path.GetTempPath(), "cr_" + Guid.NewGuid().ToString("N") + ".json"); save = new SaveSystem(path); cat = ScriptableObject.CreateInstance<GameCatalog>(); cat.gameplay = ScriptableObject.CreateInstance<GameplayConfig>();
-            cat.characters = new[] { Make<CharacterData>(c => c.id = "younis"), Make<CharacterData>(c => { c.id = "rio"; c.price = 1000; }) }; cat.boards = new[] { Make<HoverboardData>(b => b.id = "tide") };
-            cat.upgrades = new UpgradeData[4]; for (int i = 0; i < 4; i++) { int k = i; cat.upgrades[i] = Make<UpgradeData>(u => u.type = (PowerUpType)k); }
-            cat.missions = new[] { Goal("a", StatType.Coins, 10, 50), Goal("b", StatType.Jumps, 2, 60), Goal("c", StatType.Slides, 1, 70), Goal("d", StatType.Coins, 99, 1) }; cat.achievements = new[] { Goal("x", StatType.Coins, 5, 5) };
+            dir = Path.Combine(Path.GetTempPath(), "cr_" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); path = Path.Combine(dir, "test.db"); cat = AssetDatabase.LoadAssetAtPath<GameCatalog>("Assets/_Game/ScriptableObjects/GameCatalog.asset"); Assert.NotNull(cat); now = new DateTime(2026, 5, 6, 9, 0, 0); Open();
         }
-        [TearDown] public void TearDown() { foreach (var s in new[] { "", ".bak", ".tmp" }) if (File.Exists(path + s)) File.Delete(path + s); }
-        private static T Make<T>(Action<T> f) where T : ScriptableObject { var o = ScriptableObject.CreateInstance<T>(); f(o); return o; }
-        private static MissionData Goal(string id, StatType s, int target, int reward) => Make<MissionData>(m => { m.id = id; m.stat = s; m.target = target; m.reward = reward; m.description = "{0}"; });
+        [TearDown] public void TearDown() { store?.Dispose(); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        private void Open() { store = new PlayerStore(cat.economy, path); eco = new EconomyService(cat, store, () => now); }
+        private void Reopen() { store.Dispose(); Open(); }
+        private void Give(int coins, int gems = 0) => Assert.AreEqual(PurchaseResult.Success, store.Write(() => { store.Move(Currency.Coins, coins, "test", null); store.Move(Currency.Gems, gems, "test", null); }));
+        private long Count(string sql, params object[] a) => store.Database.Scalar(sql, a);
+        private CharacterData Hero(string id) => cat.characters.First(c => c.id == id);
+        private void CheckLedger() { Assert.AreEqual(store.Coins, Count("SELECT SUM(amount) FROM Transactions WHERE currency='coins'"), "Coins must equal the sum of all movements"); Assert.AreEqual(store.Gems, Count("SELECT SUM(amount) FROM Transactions WHERE currency='gems'")); }
 
-        [Test] public void SaveRoundTrips() { save.Data.coins = 4321; save.Data.upgradeLevels[2] = 5; save.Data.characters.Add("rio"); save.Data.character = "rio"; Assert.IsTrue(save.Save()); var b = new SaveSystem(path).Data; Assert.AreEqual(4321, b.coins); Assert.AreEqual(5, b.upgradeLevels[2]); Assert.AreEqual("rio", b.character); }
-        [Test] public void CorruptSaveFallsBackToBackup() { save.Data.coins = 700; save.Save(); save.Data.coins = 800; save.Save(); File.WriteAllText(path, "{ broken"); Assert.AreEqual(700, new SaveSystem(path).Data.coins); }
-        [Test] public void MissingSaveUsesDefaults() { Assert.AreEqual(250, save.Data.coins); Assert.Contains("younis", save.Data.characters); }
-        [Test] public void InvalidValuesAreRepaired() { var d = new SaveData { coins = -5, character = "ghost", upgradeLevels = new[] { 99, -3 }, boards = null, musicVolume = float.NaN, quality = 9 }; d.Validate(); Assert.AreEqual(0, d.coins); Assert.AreEqual("younis", d.character); CollectionAssert.AreEqual(new[] { 6, 0, 0, 0 }, d.upgradeLevels); Assert.IsNotNull(d.boards); Assert.AreEqual(0.7f, d.musicVolume); Assert.AreEqual(2, d.quality); }
-        [Test] public void OldProfilesMoveOnceToTheNewDefault() { var d = new SaveData { version = 1, character = "zaya", characters = null, coins = 77 }; d.Validate(); Assert.AreEqual("younis", d.character); CollectionAssert.AreEquivalent(new[] { "younis", "zaya" }, d.characters); Assert.AreEqual(77, d.coins); d.character = "zaya"; d.Validate(); Assert.AreEqual("zaya", d.character); }
-        [Test] public void ShopChargesOnceAndRefusesWhenPoor() { var s = new ShopManager(cat, save); Assert.IsFalse(s.BuyOrSelect(cat.characters[1])); save.Data.coins = 1500; Assert.IsTrue(s.BuyOrSelect(cat.characters[1])); Assert.IsTrue(s.BuyOrSelect(cat.characters[1])); Assert.AreEqual(500, save.Data.coins); }
-        [Test] public void UpgradesStopAtSix() { var s = new ShopManager(cat, save); save.Data.coins = 1000000; for (int i = 0; i < 6; i++) Assert.IsTrue(s.BuyUpgrade(PowerUpType.Jetpack)); Assert.IsFalse(s.BuyUpgrade(PowerUpType.Jetpack)); Assert.AreEqual(24f, new PowerUpManager(cat, save).DurationOf(PowerUpType.Jetpack)); }
-        [Test] public void DailyRewardOncePerDayAndStreakResets()
+        // ---------- database ----------
+        [Test] public void FirstInstallSeedsOnce()
         {
-            var now = new DateTime(2026, 5, 1, 9, 0, 0); var s = new ShopManager(cat, save, () => now); Assert.AreEqual(100, s.ClaimDaily()); Assert.AreEqual(0, s.ClaimDaily()); now = now.AddDays(1); Assert.AreEqual(200, s.ClaimDaily());
-            now = now.AddDays(-1); Assert.AreEqual(0, s.ClaimDaily()); now = now.AddDays(4); Assert.AreEqual(100, s.ClaimDaily());
+            Assert.IsTrue(store.Persistent); Assert.AreEqual(cat.economy.startCoins, store.Coins); Assert.AreEqual(cat.economy.startGems, store.Gems); Assert.AreEqual("younis", store.Equipped(Slots.Character)); Assert.IsTrue(store.Owns("explorer")); Assert.IsFalse(store.Owns("neon"));
+            Give(1000); int c = store.Coins; Reopen(); Assert.AreEqual(c, store.Coins, "A second start must not seed again"); CheckLedger();
         }
-        [Test] public void MissionsPayOnceAndRaiseMultiplier()
+        [Test] public void DatabaseUsesWalForeignKeysAndLatestVersion()
         {
-            var m = new MissionManager(cat, save); int start = save.Data.coins; m.Report(StatType.Coins, 50); m.Report(StatType.Coins, 50); Assert.AreEqual(start + 55, save.Data.coins); Assert.IsFalse(m.TryAdvanceSet());
-            m.Report(StatType.Jumps, 2); m.Report(StatType.Slides, 1); Assert.IsTrue(m.TryAdvanceSet()); Assert.AreEqual(2, m.Multiplier); Assert.AreEqual("d", m.Mission(0).id);
+            Assert.AreEqual(GameDatabase.LatestVersion, store.Database.Version); Assert.AreEqual(1, Count("PRAGMA foreign_keys")); Assert.AreEqual("wal", (string)store.Database.Sql.Query("PRAGMA journal_mode")[0][0]); Assert.AreEqual("ok", (string)store.Database.Sql.Query("PRAGMA integrity_check")[0][0]);
+            Assert.Throws<SqlException>(() => store.Database.Sql.Execute("INSERT INTO Wallet(player_id, coins, gems, updated_at) VALUES('nobody',0,0,'x')")); Assert.Throws<SqlException>(() => store.Database.Sql.Execute("UPDATE Wallet SET coins=-1"));
         }
-        [Test] public void PowerUpsExpireAndBoardUsesCharge()
+        [Test] public void OldSchemaIsMigratedAndKeepsData()
         {
-            var p = new PowerUpManager(cat, save); int ended = 0; p.Expired += _ => ended++; p.Activate(PowerUpType.ScoreMultiplier); Assert.AreEqual(2, p.ScoreFactor); p.Tick(9f); Assert.AreEqual(1, p.ScoreFactor); Assert.AreEqual(1, ended);
-            int c = save.Data.boardCharges; Assert.IsTrue(p.TryBoard()); Assert.IsFalse(p.TryBoard()); Assert.AreEqual(c - 1, save.Data.boardCharges); p.BreakBoard(); Assert.IsFalse(p.BoardActive); Assert.IsTrue(p.Invulnerable);
+            store.Dispose(); store = null; string p = Path.Combine(dir, "v1.db"); using (var d = new GameDatabase(p, 1)) { Assert.AreEqual(1, d.Version); d.Sql.Execute("INSERT INTO PlayerProfile(player_id, best_score, created_at, updated_at) VALUES('local',777,'a','a')"); d.Sql.Execute("INSERT INTO Wallet(player_id, coins, gems, updated_at) VALUES('local',55,6,'a')"); }
+            path = p; Open(); Assert.AreEqual(GameDatabase.LatestVersion, store.Database.Version); Assert.AreEqual(777, store.BestScore); Assert.AreEqual(55, store.Coins); Assert.AreEqual(6, store.Gems);
         }
-        [Test] public void ScoreUsesMultiplier() { var s = new ScoreManager(); s.Reset(1); s.Tick(10f, 1f); Assert.AreEqual(50, s.Score); s.SetFactor(2); s.Tick(20f, 1f); Assert.AreEqual(150, s.Score); s.AddCoin(); Assert.AreEqual(1, s.Coins); Assert.AreEqual(154, s.Score); }
+        [Test] public void EverythingSurvivesARestart()
+        {
+            Give(50000, 500); Assert.AreEqual(PurchaseResult.Success, eco.Buy(Hero("neon"))); eco.Equip(Hero("neon")); eco.BuyUpgrade(cat.upgrades[0]); eco.Buy(cat.consumables[0]); store.Set("music", 0.25f); store.Set("muted", true); int c = store.Coins, n = store.Quantity(cat.consumables[0].id);
+            Reopen(); Assert.AreEqual(c, store.Coins); Assert.AreEqual("neon", store.Equipped(Slots.Character)); Assert.AreEqual(1, eco.LevelOf(cat.upgrades[0])); Assert.AreEqual(n, store.Quantity(cat.consumables[0].id)); Assert.AreEqual(0.25f, store.GetFloat("music", 1f)); Assert.IsTrue(store.GetBool("muted", false));
+        }
+        [Test] public void DamagedDatabaseIsRestoredFromBackup()
+        {
+            Give(4000); store.Suspend(); int c = store.Coins; store.Dispose(); foreach (var s in new[] { "-wal", "-shm" }) if (File.Exists(path + s)) File.Delete(path + s); File.WriteAllText(path, new string('x', 9000));
+            Open(); Assert.IsTrue(store.Database.Recovered); Assert.AreEqual(c, store.Coins);
+        }
+        [Test] public void DamagedDatabaseAndBackupStillStart()
+        {
+            store.Dispose(); foreach (var s in new[] { "-wal", "-shm" }) if (File.Exists(path + s)) File.Delete(path + s); File.WriteAllText(path, new string('x', 9000)); File.WriteAllText(path + ".bak", new string('y', 9000)); Open(); Assert.AreEqual(cat.economy.startCoins, store.Coins); Assert.AreEqual("younis", store.Equipped(Slots.Character));
+        }
+        [Test] public void JsonProfileOfVersionOneIsImportedOnce()
+        {
+            store.Dispose(); path = Path.Combine(dir, "new.db"); string json = Path.Combine(dir, "profile.json"); File.WriteAllText(json, "{\"version\":2,\"coins\":4321,\"bestScore\":900,\"character\":\"rio\",\"characters\":[\"younis\",\"rio\"],\"boards\":[\"tide\"],\"board\":\"tide\",\"upgradeLevels\":[2,0,0,1],\"reviveTokens\":4,\"boardCharges\":7,\"missionSet\":2}");
+            Open(); Assert.AreEqual(4321, store.Coins); Assert.AreEqual(900, store.BestScore); Assert.AreEqual("rio", store.Equipped(Slots.Character)); Assert.AreEqual(2, store.UpgradeLevel("magnet")); Assert.AreEqual(1, store.UpgradeLevel("double")); Assert.AreEqual(4, store.Quantity(ItemId.Revive)); Assert.AreEqual(3, new MissionManager(cat, store, () => now).Multiplier); Assert.IsFalse(File.Exists(json)); CheckLedger();
+            File.WriteAllText(json, "{\"version\":2,\"coins\":999999}"); Reopen(); Assert.AreEqual(4321, store.Coins);
+        }
+
+        // ---------- shop ----------
+        [Test] public void PurchaseChargesOnceAndDuplicatesAreRefused()
+        {
+            Give(10000); int c = store.Coins; Assert.AreEqual(PurchaseResult.Success, eco.Buy(Hero("neon"))); Assert.AreEqual(c - 1500, store.Coins); Assert.IsTrue(eco.Owns(Hero("neon"))); Assert.AreEqual(PurchaseResult.AlreadyOwned, eco.Buy(Hero("neon"))); Assert.AreEqual(c - 1500, store.Coins); CheckLedger();
+        }
+        [Test] public void PoorPlayersKeepTheirMoneyAndGetNothing()
+        {
+            int c = store.Coins, g = store.Gems; Assert.AreEqual(PurchaseResult.NotEnoughCoins, eco.Buy(Hero("knight"))); Assert.AreEqual(PurchaseResult.NotEnoughGems, eco.Buy(Hero("pearl"))); Assert.AreEqual(c, store.Coins); Assert.AreEqual(g, store.Gems); Assert.IsFalse(store.Owns("knight")); Assert.IsFalse(store.Owns("pearl"));
+        }
+        [Test] public void FailureInsideATransactionRollsEverythingBack()
+        {
+            int c = store.Coins; long t = Count("SELECT COUNT(*) FROM Transactions"); var r = store.Write(() => { store.Move(Currency.Coins, 500, "test", null); store.Grant("neon", Slots.Character); store.Move(Currency.Gems, -99999, "test", null); });
+            Assert.AreEqual(PurchaseResult.NotEnoughGems, r); Assert.AreEqual(c, store.Coins); Assert.IsFalse(store.Owns("neon")); Assert.AreEqual(t, Count("SELECT COUNT(*) FROM Transactions")); Reopen(); Assert.AreEqual(c, store.Coins);
+        }
+        [Test] public void EquipNeedsOwnership() { Assert.AreEqual(PurchaseResult.Locked, eco.Equip(Hero("ninja"))); Assert.AreEqual("younis", store.Equipped(Slots.Character)); Assert.AreEqual(PurchaseResult.Success, eco.Equip(Hero("explorer"))); Assert.IsTrue(eco.IsEquipped(Hero("explorer"))); }
+        [Test] public void EveryShopItemCanBeBoughtAndEquipped()
+        {
+            Give(900000, 9000); foreach (var i in cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails)) { if (!eco.Owns(i)) Assert.AreEqual(PurchaseResult.Success, eco.Buy(i), i.id); Assert.AreEqual(PurchaseResult.Success, eco.Equip(i), i.id); }
+            foreach (var i in cat.consumables) { int n = store.Quantity(i.id); Assert.AreEqual(PurchaseResult.Success, eco.Buy(i)); Assert.AreEqual(n + 1, store.Quantity(i.id)); } CheckLedger();
+        }
+        [Test] public void BundlesGiveTheirContentsAndStarterOnlyOnce()
+        {
+            Give(20000, 500); var s = cat.bundles.First(b => b.oneTime); var before = s.items.ToDictionary(e => e.itemId, e => store.Quantity(e.itemId)); Assert.AreEqual(PurchaseResult.Success, eco.Buy(s)); foreach (var e in s.items) Assert.AreEqual(before[e.itemId] + e.count, store.Quantity(e.itemId)); Assert.AreEqual(PurchaseResult.AlreadyOwned, eco.Buy(s));
+            var t = cat.bundles.First(b => b.coins > 0); int c = store.Coins, g = store.Gems; Assert.AreEqual(PurchaseResult.Success, eco.Buy(t)); Assert.AreEqual(c + t.coins, store.Coins); Assert.AreEqual(g - t.price, store.Gems); CheckLedger();
+        }
+        [Test] public void UpgradesImproveAndStopAtTheirCap()
+        {
+            Give(900000); foreach (var u in cat.upgrades) { for (int l = 0; l < u.Levels; l++) { float v = u.Value(l); int c = store.Coins; Assert.AreEqual(PurchaseResult.Success, eco.BuyUpgrade(u), u.id); Assert.Greater(u.Value(l + 1), v, u.id); Assert.AreEqual(c - u.CostFrom(l), store.Coins); } int k = store.Coins; Assert.AreEqual(PurchaseResult.MaxLevel, eco.BuyUpgrade(u)); Assert.AreEqual(k, store.Coins); }
+        }
+        [Test] public void WalletStaysWithinLimits() { Give(PlayerStore.MaxCurrency); Give(PlayerStore.MaxCurrency); Assert.AreEqual(PlayerStore.MaxCurrency, store.Coins); Assert.IsFalse(store.Consume(ItemId.Revive, 999)); Assert.GreaterOrEqual(store.Quantity(ItemId.Revive), 0); }
+        [Test] public void CatalogueIdsAreUnique() { var ids = cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails).Concat(cat.consumables).Concat(cat.bundles).Select(i => i.id).ToList(); CollectionAssert.AllItemsAreUnique(ids); CollectionAssert.AllItemsAreUnique(cat.missions.Concat(cat.achievements).Select(m => m.id).ToList()); }
+
+        // ---------- rewards ----------
+        [Test] public void ARunIsPaidOnceAndAReviveOnlyPaysTheDifference()
+        {
+            int c = store.Coins, g = store.Gems; store.BankRun("r1", 100, 80, 40, 2, "a", "reef", out var r); Assert.AreEqual(40, r.Coins); store.BankRun("r1", 100, 80, 40, 2, "a", "reef", out r); Assert.AreEqual(0, r.Coins + r.Gems + r.Xp); store.BankRun("r1", 160, 120, 65, 3, "a", "reef", out r); Assert.AreEqual(25, r.Coins); Assert.AreEqual(1, r.Gems);
+            Assert.AreEqual(c + 65, store.Coins); Assert.AreEqual(g + 3, store.Gems); Assert.AreEqual(160, store.BestScore); Assert.AreEqual(120, store.TotalDistance, 0.01); Assert.AreEqual(1, Count("SELECT COUNT(*) FROM RunHistory")); CheckLedger();
+        }
+        [Test] public void LevelsPayOnceAndOpenWorlds()
+        {
+            var city = cat.themes.First(t => t.id == "city"); Assert.AreEqual(PurchaseResult.Locked, eco.SelectWorld(city)); var seen = new List<int>(); store.LevelUp += seen.Add; int c = store.Coins; store.Write(() => store.AddXp(cat.economy.XpForNext(1) + cat.economy.XpForNext(2))); Assert.AreEqual(3, store.Level); CollectionAssert.AreEqual(new[] { 2, 3 }, seen); Assert.AreEqual(c + cat.economy.LevelCoins(2) + cat.economy.LevelCoins(3), store.Coins); Assert.AreEqual(PurchaseResult.Success, eco.SelectWorld(city)); CheckLedger();
+        }
+        [Test] public void DailyRewardOncePerDayStreakAndClockChanges()
+        {
+            int c = store.Coins; Assert.IsTrue(eco.DailyReady); Assert.AreEqual(PurchaseResult.Success, eco.ClaimDaily(out var d)); Assert.AreEqual(c + d.coins, store.Coins); Assert.AreNotEqual(PurchaseResult.Success, eco.ClaimDaily(out _)); Assert.AreEqual(1, eco.Streak);
+            now = now.AddDays(1); Assert.AreEqual(PurchaseResult.Success, eco.ClaimDaily(out _)); Assert.AreEqual(2, eco.Streak); now = now.AddDays(-1); Assert.IsFalse(eco.DailyReady, "Turning the clock back must not pay again"); Reopen(); Assert.IsFalse(eco.DailyReady); now = now.AddDays(5); Assert.AreEqual(PurchaseResult.Success, eco.ClaimDaily(out _)); Assert.AreEqual(1, eco.Streak);
+        }
+        [Test] public void MissionsPayOnceAndRaiseTheMultiplier()
+        {
+            var m = new MissionManager(cat, store, () => now); Assert.AreEqual(MissionManager.PerPeriod, m.Daily.Count); Assert.AreEqual(MissionManager.PerPeriod, m.Weekly.Count); var g = m.Daily[0]; Assert.AreNotEqual(PurchaseResult.Success, m.Claim(g), "Unfinished missions cannot be claimed");
+            int done = 0; m.Completed += _ => done++; foreach (var x in m.Daily) m.Report(x.Data.stat, x.Data.target); Assert.GreaterOrEqual(done, MissionManager.PerPeriod); int c = store.Coins, lv = store.Level; Assert.AreEqual(PurchaseResult.Success, m.Claim(g)); int paid = store.Coins - c; Assert.GreaterOrEqual(paid, g.Data.reward); Assert.AreNotEqual(PurchaseResult.Success, m.Claim(g)); Assert.AreEqual(c + paid, store.Coins);
+            m.Claim(m.Daily[1]); m.Claim(m.Daily[2]); Assert.AreEqual(2, m.Multiplier); Reopen(); var again = new MissionManager(cat, store, () => now); Assert.IsTrue(again.Daily.First(x => x.Data.id == g.Data.id).Claimed); Assert.AreEqual(2, again.Multiplier); CheckLedger();
+        }
+        [Test] public void MissionsChangeDailyButNotWhenTheClockGoesBack()
+        {
+            var m = new MissionManager(cat, store, () => now); m.Report(m.Daily[0].Data.stat, 1); m.Flush(); string key = m.Daily[0].PeriodKey; now = now.AddDays(-3); Assert.IsFalse(m.Roll()); Assert.AreEqual(key, m.Daily[0].PeriodKey); now = now.AddDays(4); Assert.IsTrue(m.Roll()); Assert.AreNotEqual(key, m.Daily[0].PeriodKey); Assert.IsTrue(m.Daily.All(x => x.Progress == 0 && !x.Claimed)); CollectionAssert.AllItemsAreUnique(m.Daily.Select(x => x.Data.stat).ToList());
+        }
+        [Test] public void AchievementsKeepProgressAndPayOnce()
+        {
+            var m = new MissionManager(cat, store, () => now); var a = m.Achievements.First(x => x.Data.id == "a_jump"); m.Report(StatType.Jumps, 400); m.Flush(); Reopen(); m = new MissionManager(cat, store, () => now); a = m.Achievements.First(x => x.Data.id == "a_jump"); Assert.AreEqual(400, a.Progress); m.Report(StatType.Jumps, 600); int stars = store.Stars; Assert.AreEqual(PurchaseResult.Success, m.Claim(a)); Assert.AreNotEqual(PurchaseResult.Success, m.Claim(a)); Assert.AreEqual(stars, store.Stars);
+        }
+
+        // ---------- power-ups and score ----------
+        [Test] public void PowerUpsRefreshRunTogetherAndExpire()
+        {
+            var p = new PowerUpManager(cat, eco, store); int ended = 0; p.Expired += _ => ended++; float d = p.DurationOf(PowerUpType.ScoreMultiplier); p.Activate(PowerUpType.ScoreMultiplier); Assert.AreEqual(2, p.ScoreFactor); p.Tick(d - 1f); p.Activate(PowerUpType.ScoreMultiplier); Assert.AreEqual(d, p.TimeLeft(PowerUpType.ScoreMultiplier), 0.001f, "Same type restarts, it does not add up");
+            p.Activate(PowerUpType.CoinMagnet); Assert.IsTrue(p.IsActive(PowerUpType.CoinMagnet) && p.IsActive(PowerUpType.ScoreMultiplier)); p.Tick(d + 0.1f); Assert.AreEqual(1, p.ScoreFactor); Assert.AreEqual(2, ended); p.Activate(PowerUpType.Boost, 8f); p.Activate(PowerUpType.Boost, 1f); Assert.AreEqual(8f, p.TimeLeft(PowerUpType.Boost), 0.001f);
+        }
+        [Test] public void ShieldAndBoardEachAbsorbOneCrash()
+        {
+            var p = new PowerUpManager(cat, eco, store); Assert.IsFalse(p.AbsorbHit(out _)); int c = store.Quantity(ItemId.BoardCharge); Assert.IsTrue(p.TryBoard()); Assert.IsFalse(p.TryBoard()); Assert.AreEqual(c - 1, store.Quantity(ItemId.BoardCharge)); p.Activate(PowerUpType.Shield);
+            Assert.IsTrue(p.AbsorbHit(out bool board)); Assert.IsTrue(board); Assert.IsTrue(p.IsActive(PowerUpType.Shield)); Assert.IsTrue(p.Invulnerable); Assert.IsTrue(p.AbsorbHit(out board)); Assert.IsFalse(board); Assert.IsFalse(p.Protected);
+        }
+        [Test] public void UpgradedPowerUpsLastLonger() { Give(100000); var p = new PowerUpManager(cat, eco, store); var u = cat.upgrades.First(x => x.id == UpgradeId.For(PowerUpType.Jetpack)); float d = p.DurationOf(PowerUpType.Jetpack); eco.BuyUpgrade(u); Assert.Greater(p.DurationOf(PowerUpType.Jetpack), d); }
+        [Test] public void ScoreUsesTheMultiplierAndCoinsCountOnce() { var s = new ScoreManager(cat.economy); s.Reset(1); s.Tick(10f, 1f); int a = s.Score; Assert.Greater(a, 0); s.SetFactor(2); s.Tick(20f, 1f); Assert.AreEqual(a * 3, s.Score, 1); s.AddCoin(); Assert.AreEqual(1, s.Coins); }
     }
 }

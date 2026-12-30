@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 082a392c7a17b4012a33459e21f4b527, type: 3}
+  m_Name: EconomyConfig
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.EconomyConfig
+  startCoins: 250
+  startGems: 10
+  startRevives: 1
+  startBoardCharges: 3
+  gemInterval: 330
+  comboCap: 50
+  comboBonus: 50
+  firstLevelXp: 250
+  xpPerLevel: 120
+  daily:
+  - coins: 300
+    gems: 0
+    itemId: 
+    itemCount: 0
+  - coins: 0
+    gems: 5
+    itemId: 
+    itemCount: 0
+  - coins: 600
+    gems: 0
+    itemId: 
+    itemCount: 0
+  - coins: 0
+    gems: 8
+    itemId: 
+    itemCount: 0
+  - coins: 1000
+    gems: 0
+    itemId: 
+    itemCount: 0
+  - coins: 0
+    gems: 0
+    itemId: head_start
+    itemCount: 2
+  - coins: 1500
+    gems: 15
+    itemId: revive
+    itemCount: 1
