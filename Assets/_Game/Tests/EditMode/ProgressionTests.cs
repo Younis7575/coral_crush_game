@@ -68,7 +68,7 @@ namespace EndlessRunner.Tests
         }
         [Test] public void PoorPlayersKeepTheirMoneyAndGetNothing()
         {
-            int c = store.Coins, g = store.Gems; Assert.AreEqual(PurchaseResult.NotEnoughCoins, eco.Buy(Hero("knight"))); Assert.AreEqual(PurchaseResult.NotEnoughGems, eco.Buy(Hero("pearl"))); Assert.AreEqual(c, store.Coins); Assert.AreEqual(g, store.Gems); Assert.IsFalse(store.Owns("knight")); Assert.IsFalse(store.Owns("pearl"));
+            store.Write(() => store.Database.Sql.Execute("UPDATE PlayerProfile SET level=50")); int c = store.Coins, g = store.Gems; Assert.AreEqual(PurchaseResult.NotEnoughCoins, eco.Buy(Hero("knight"))); Assert.AreEqual(PurchaseResult.NotEnoughGems, eco.Buy(Hero("pearl"))); Assert.AreEqual(c, store.Coins); Assert.AreEqual(g, store.Gems); Assert.IsFalse(store.Owns("knight")); Assert.IsFalse(store.Owns("pearl"));
         }
         [Test] public void FailureInsideATransactionRollsEverythingBack()
         {
@@ -78,7 +78,7 @@ namespace EndlessRunner.Tests
         [Test] public void EquipNeedsOwnership() { Assert.AreEqual(PurchaseResult.Locked, eco.Equip(Hero("ninja"))); Assert.AreEqual("younis", store.Equipped(Slots.Character)); Assert.AreEqual(PurchaseResult.Success, eco.Equip(Hero("explorer"))); Assert.IsTrue(eco.IsEquipped(Hero("explorer"))); }
         [Test] public void EveryShopItemCanBeBoughtAndEquipped()
         {
-            Give(900000, 9000); foreach (var i in cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails)) { if (!eco.Owns(i)) Assert.AreEqual(PurchaseResult.Success, eco.Buy(i), i.id); Assert.AreEqual(PurchaseResult.Success, eco.Equip(i), i.id); }
+            Give(900000, 9000); store.Write(() => store.Database.Sql.Execute("UPDATE PlayerProfile SET level=50")); foreach (var i in cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails).Concat(cat.companions)) { if (!eco.Owns(i)) Assert.AreEqual(PurchaseResult.Success, eco.Buy(i), i.id); Assert.AreEqual(PurchaseResult.Success, eco.Equip(i), i.id); }
             foreach (var i in cat.consumables) { int n = store.Quantity(i.id); Assert.AreEqual(PurchaseResult.Success, eco.Buy(i)); Assert.AreEqual(n + 1, store.Quantity(i.id)); } CheckLedger();
         }
         [Test] public void BundlesGiveTheirContentsAndStarterOnlyOnce()
@@ -91,7 +91,39 @@ namespace EndlessRunner.Tests
             Give(900000); foreach (var u in cat.upgrades) { for (int l = 0; l < u.Levels; l++) { float v = u.Value(l); int c = store.Coins; Assert.AreEqual(PurchaseResult.Success, eco.BuyUpgrade(u), u.id); Assert.Greater(u.Value(l + 1), v, u.id); Assert.AreEqual(c - u.CostFrom(l), store.Coins); } int k = store.Coins; Assert.AreEqual(PurchaseResult.MaxLevel, eco.BuyUpgrade(u)); Assert.AreEqual(k, store.Coins); }
         }
         [Test] public void WalletStaysWithinLimits() { Give(PlayerStore.MaxCurrency); Give(PlayerStore.MaxCurrency); Assert.AreEqual(PlayerStore.MaxCurrency, store.Coins); Assert.IsFalse(store.Consume(ItemId.Revive, 999)); Assert.GreaterOrEqual(store.Quantity(ItemId.Revive), 0); }
-        [Test] public void CatalogueIdsAreUnique() { var ids = cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails).Concat(cat.consumables).Concat(cat.bundles).Select(i => i.id).ToList(); CollectionAssert.AllItemsAreUnique(ids); CollectionAssert.AllItemsAreUnique(cat.missions.Concat(cat.achievements).Select(m => m.id).ToList()); }
+        [Test] public void CatalogueIdsAreUnique() { var ids = cat.characters.Cast<ShopItem>().Concat(cat.boards).Concat(cat.skins).Concat(cat.trails).Concat(cat.companions).Concat(cat.consumables).Concat(cat.bundles).Select(i => i.id).ToList(); CollectionAssert.AllItemsAreUnique(ids); CollectionAssert.AllItemsAreUnique(cat.missions.Concat(cat.achievements).Select(m => m.id).ToList()); }
+
+        [Test] public void LockedItemsOpenAtTheirLevelAndOwnedOnesStayUsable()
+        {
+            var k = Hero("knight"); Assert.Greater(k.unlockLevel, 1); Give(50000); int c = store.Coins; Assert.AreEqual(PurchaseResult.Locked, eco.Buy(k)); Assert.AreEqual(c, store.Coins); Assert.IsFalse(store.Owns("knight"));
+            store.Write(() => store.Grant("knight", Slots.Character)); Assert.AreEqual(PurchaseResult.Success, eco.Equip(k), "Owned before the rule existed"); store.Write(() => store.Database.Sql.Execute("UPDATE PlayerProfile SET level=?", Hero("guardian").unlockLevel)); Assert.AreEqual(PurchaseResult.Success, eco.Buy(Hero("guardian"))); CheckLedger();
+        }
+        [Test] public void UnknownItemsAreRefused()
+        {
+            Give(50000); int c = store.Coins; var fake = ScriptableObject.CreateInstance<CharacterData>(); fake.id = "hacker"; fake.price = 0; Assert.AreEqual(PurchaseResult.NotAvailable, eco.Buy(fake)); fake.id = "neon"; Assert.AreEqual(PurchaseResult.NotAvailable, eco.Buy(fake), "Same id but not the catalogue item"); Assert.AreEqual(PurchaseResult.NotAvailable, eco.Buy(null));
+            var up = ScriptableObject.CreateInstance<UpgradeData>(); up.id = "magnet"; up.costs = new[] { 0 }; up.values = new[] { 1f, 2f }; Assert.AreEqual(PurchaseResult.NotAvailable, eco.BuyUpgrade(up)); Assert.AreEqual(c, store.Coins); Assert.IsFalse(store.Owns("hacker")); UnityEngine.Object.DestroyImmediate(fake); UnityEngine.Object.DestroyImmediate(up);
+        }
+        [Test] public void CompanionsCanBeTakenOffButOutfitsCannot()
+        {
+            Give(20000); var p = cat.companions[0]; Assert.IsNull(store.Equipped(Slots.Companion)); Assert.AreEqual(PurchaseResult.Success, eco.Buy(p)); Assert.IsTrue(eco.IsEquipped(p)); Reopen(); Assert.IsTrue(eco.IsEquipped(p)); Assert.AreEqual(PurchaseResult.Success, eco.TakeOff(p)); Assert.IsFalse(eco.IsEquipped(p)); Assert.IsTrue(eco.Owns(p)); Assert.AreEqual(PurchaseResult.NotAvailable, eco.TakeOff(p));
+            Assert.AreEqual(PurchaseResult.NotAvailable, eco.TakeOff(Hero("younis"))); Reopen(); Assert.IsNull(store.Equipped(Slots.Companion)); Assert.AreEqual(PurchaseResult.Success, eco.Equip(p));
+        }
+
+        // ---------- records ----------
+        [Test] public void StatisticsAddUpAndKeepRecords()
+        {
+            var m = new MissionManager(cat, store, () => now); m.Report(StatType.Jumps, 3); m.Report(StatType.Jumps, 4); m.Report(StatType.Combo, 12); m.Report(StatType.Combo, 5); Assert.AreEqual(0, store.Stat(StatType.Jumps)); m.Flush(); m.Flush(); Assert.AreEqual(7, store.Stat(StatType.Jumps)); Assert.AreEqual(12, store.Stat(StatType.Combo));
+            m.Report(StatType.Combo, 9); m.Report(StatType.Jumps, 1000000); m.Flush(); Reopen(); Assert.AreEqual(1000007, store.Stat(StatType.Jumps), "Totals go on after an achievement is done"); Assert.AreEqual(12, store.Stat(StatType.Combo));
+        }
+        [Test] public void RunHistoryListsTheNewestFirst()
+        {
+            store.BankRun("r1", 100, 80, 4, 0, "a", "reef", out _); store.BankRun("r2", 300, 210, 9, 1, "a", "city", out _); store.BankRun("r2", 320, 230, 9, 1, "a", "city", out _); var l = store.RecentRuns(30); Assert.AreEqual(2, l.Count); Assert.AreEqual(320, l[0].Score); Assert.AreEqual(230, l[0].Distance); Assert.AreEqual("city", l[0].World); Assert.Less(Math.Abs((DateTime.Now - l[0].Ended).TotalMinutes), 2);
+        }
+        [Test] public void OldRecordsAreCompactedWithoutChangingTheLedger()
+        {
+            store.Database.InTransaction(() => { for (int i = 0; i < 900; i++) { store.Move(Currency.Coins, 10, "run_reward", "x"); if (i % 3 == 0) store.Move(Currency.Coins, -5, "purchase", "y"); store.Database.Sql.Execute("INSERT INTO RunHistory(run_id, score, started_at, ended_at) VALUES(?,?,'a',?)", "h" + i, i, "2026-01-01T00:" + (i / 60).ToString("00") + ":" + (i % 60).ToString("00") + "Z"); } });
+            Reopen(); int c = store.Coins; CheckLedger(); long one = Count("SELECT COUNT(*) FROM Transactions WHERE transaction_id LIKE 'seed:%'"); store.Compact(100, 50); Assert.LessOrEqual(Count("SELECT COUNT(*) FROM RunHistory"), 100); Assert.AreEqual(899, store.RecentRuns(1)[0].Score); Assert.Less(Count("SELECT COUNT(*) FROM Transactions"), 80); Assert.AreEqual(one, Count("SELECT COUNT(*) FROM Transactions WHERE transaction_id LIKE 'seed:%'")); Reopen(); Assert.AreEqual(c, store.Coins); CheckLedger();
+        }
 
         // ---------- rewards ----------
         [Test] public void ARunIsPaidOnceAndAReviveOnlyPaysTheDifference()

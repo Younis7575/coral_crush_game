@@ -18,6 +18,8 @@ MonoBehaviour:
   unlockLevel: 1
   portrait: {fileID: 21300000, guid: 329645bd1ac4d4c2aaec9d514064e532, type: 3}
   music: {fileID: 8300000, guid: 8f4258b4a1c224320b2c21c6bb482304, type: 3}
+  uiHue: -0.045
+  uiBrightness: 1
   skyTop: {r: 0.56078434, g: 0.9411765, b: 1, a: 1}
   skyHorizon: {r: 0.18431373, g: 0.7058824, b: 0.8392157, a: 1}
   skyBottom: {r: 0.043137256, g: 0.36078432, b: 0.5254902, a: 1}

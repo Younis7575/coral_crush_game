@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 2
   currency: 0
   price: 8000
+  unlockLevel: 7
   portrait: {fileID: 21300000, guid: 7f20a732366024a63bfc41eda7986541, type: 3}
   accent: {r: 0.5137255, g: 0.59607846, b: 0.73333335, a: 1}
   prefab: {fileID: 2187835562318602627, guid: 6a64557e546f9441cbf2ef1059f052c6, type: 3}

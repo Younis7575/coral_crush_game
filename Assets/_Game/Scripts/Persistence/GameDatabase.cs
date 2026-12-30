@@ -34,6 +34,13 @@ namespace EndlessRunner
                 "CREATE INDEX idx_missions_status ON Missions(status)",
             },
             new[] { "ALTER TABLE RunHistory ADD COLUMN xp_earned INTEGER NOT NULL DEFAULT 0", "ALTER TABLE RunHistory ADD COLUMN world_id TEXT" },
+            // Lifetime statistics, started from what the older tables already know.
+            new[]
+            {
+                "CREATE TABLE PlayerStats (stat TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0 CHECK(value >= 0))",
+                "INSERT INTO PlayerStats(stat, value) SELECT 'Runs', COUNT(*) FROM RunHistory UNION ALL SELECT 'Coins', COALESCE(SUM(coins_earned),0) FROM RunHistory UNION ALL SELECT 'Gems', COALESCE(SUM(gems_earned),0) FROM RunHistory",
+                "INSERT INTO PlayerStats(stat, value) SELECT CASE achievement_id WHEN 'a_jump' THEN 'Jumps' WHEN 'a_slide' THEN 'Slides' WHEN 'a_power' THEN 'PowerUps' WHEN 'a_board' THEN 'BoardsUsed' WHEN 'a_clean' THEN 'CleanDistance' ELSE 'Combo' END, progress FROM Achievements WHERE achievement_id IN ('a_jump','a_slide','a_power','a_board','a_clean','a_combo')",
+            },
         };
         public static int LatestVersion => Migrations.Length;
 

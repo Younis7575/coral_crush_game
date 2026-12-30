@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 1
   currency: 0
   price: 1500
+  unlockLevel: 1
   portrait: {fileID: 21300000, guid: f272cdfd92e204153bc25ac815329c6b, type: 3}
   colorA: {r: 1, g: 0.5411765, b: 0.8156863, a: 1}
   colorB: {r: 1, g: 0.32941177, b: 0.40784314, a: 1}

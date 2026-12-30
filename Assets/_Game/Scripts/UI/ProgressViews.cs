@@ -59,25 +59,52 @@ namespace EndlessRunner
         }
     }
 
-    /// <summary>What the player owns and wears, their records and the latest currency movements.</summary>
+    /// <summary>Three tabs: what the player owns and wears, the latest runs, and lifetime statistics.</summary>
     public sealed class BagView : PageView
     {
-        private readonly RectTransform content; private readonly Action<int> shop;
-        public BagView(UIKit k, Transform root, GameManager g, Action<int> openShop) : base(k, root, g, "Bag", "MY BAG", true) { shop = openShop; k.Scroll(Panel.transform, 30, 30, 30, 170, out content); }
+        private readonly RectTransform content; private readonly Action<int> shop; private readonly Action<int> mark; private int tab;
+        public BagView(UIKit k, Transform root, GameManager g, Action<int> openShop) : base(k, root, g, "Bag", "MY BAG", true)
+        {
+            shop = openShop; mark = k.Tabs(Panel.transform, new[] { "Equipment", "Runs", "Statistics" }, 222, 1020, 104, i => { tab = i; content.anchoredPosition = Vector2.zero; Refresh(); }, 38); k.Scroll(Panel.transform, 30, 30, 30, 300, out content);
+        }
+        public override void Show() { tab = 0; Game.Missions.Flush(); base.Show(); }
         public override void Refresh()
         {
-            base.Refresh(); UIKit.Clear(content); var c = Game.Catalog; var s = Game.Store; float y = 0; Head("EQUIPPED", ref y);
-            var worn = new (ShopItem i, string icon, Color col, int tab)[] { (c.Character(s.Equipped(Slots.Character)), "ic_user", T.aqua, ShopView.Heroes), (c.Board(s.Equipped(Slots.Board)), "ic_board", T.orange, ShopView.Boards), (c.Skin(s.Equipped(Slots.Skin)), "ic_shirt", T.pink, ShopView.Style), (c.Trail(s.Equipped(Slots.Trail)), "ic_trail", T.aqua, ShopView.Style) };
-            for (int i = 0; i < 4; i++) { int t = worn[i].tab; Tile((i - 1.5f) * 250f, y, 236, worn[i].i.portrait, worn[i].icon, worn[i].col, worn[i].i.displayName, () => shop(t)); } y += 290;
+            base.Refresh(); mark(tab); UIKit.Clear(content); float y = 0; if (tab == 0) Equipment(ref y); else if (tab == 1) Runs(ref y); else Statistics(ref y); content.sizeDelta = new Vector2(0, y + 30);
+        }
+        private void Equipment(ref float y)
+        {
+            var c = Game.Catalog; var s = Game.Store; var pal = c.Companion(s.Equipped(Slots.Companion)); Head("EQUIPPED", ref y);
+            var worn = new (ShopItem i, string icon, Color col, int tab)[] { (c.Character(s.Equipped(Slots.Character)), "ic_user", T.aqua, ShopView.Heroes), (c.Board(s.Equipped(Slots.Board)), "ic_board", T.orange, ShopView.Boards), (c.Skin(s.Equipped(Slots.Skin)), "ic_shirt", T.pink, ShopView.Style), (c.Trail(s.Equipped(Slots.Trail)), "ic_trail", T.aqua, ShopView.Style), (pal, "ic_plus", T.muted, ShopView.Pals) };
+            for (int i = 0; i < worn.Length; i++) { int t = worn[i].tab; var w = worn[i].i; Tile((i - 2f) * 203f, y, 194, w == null ? null : w.portrait, worn[i].icon, worn[i].col, w == null ? "Add a pal" : w.displayName, () => shop(t)); } y += 290;
             Head("SUPPLIES", ref y); int n = c.consumables.Length; for (int i = 0; i < n; i++) Tile((i - (n - 1) * 0.5f) * 334f, y, 316, c.consumables[i].portrait, c.consumables[i].icon, c.consumables[i].color, c.consumables[i].displayName + "  x" + s.Quantity(c.consumables[i].id), () => shop(ShopView.Supplies)); y += 290;
-            Head("RECORDS", ref y); Line("Level", s.Level.ToString(), ref y); Line("Best score", s.BestScore.ToString("N0"), ref y); Line("Longest run", s.BestDistance.ToString("N0") + " m", ref y); Line("Total distance", s.TotalDistance.ToString("N0") + " m", ref y); y += 20;
-            Head("RECENT ACTIVITY", ref y); foreach (var r in s.Database.Sql.Query("SELECT type, currency, amount FROM Transactions ORDER BY created_at DESC, rowid DESC LIMIT 12")) { long a = Convert.ToInt64(r[2]); Line(Label((string)r[0]), (a > 0 ? "+" : "") + a.ToString("N0") + " " + r[1], ref y, a > 0 ? T.green : T.coral); }
-            content.sizeDelta = new Vector2(0, y + 30);
+            Head("RECENT ACTIVITY", ref y); foreach (var r in s.Database.Sql.Query("SELECT type, currency, amount FROM Transactions WHERE type<>'archive' ORDER BY created_at DESC, rowid DESC LIMIT 20")) { long a = Convert.ToInt64(r[2]); Line(Label((string)r[0]), (a > 0 ? "+" : "") + a.ToString("N0") + " " + r[1], ref y, a > 0 ? T.green : T.coral); }
+        }
+        private void Runs(ref float y)
+        {
+            var runs = Game.Store.RecentRuns(30); if (runs.Count == 0) { Empty("Your runs will appear here. Time for the first one!", ref y); return; }
+            Head("LATEST SCORES", ref y); var plate = UIKit.Row(content, "Chart", y, 330); plate.sizeDelta = new Vector2(-12, 330); K.Card(plate, false); int n = Mathf.Min(12, runs.Count), top = 1; for (int i = 0; i < n; i++) top = Mathf.Max(top, runs[i].Score);
+            // Oldest on the left, so that the newest run is on the right.
+            for (int i = 0; i < n; i++) { var r = runs[n - 1 - i]; bool best = r.Score == top; float h = Mathf.Max(14f, 210f * r.Score / top), x = (i - (n - 1) * 0.5f) * 80f; var bar = UIKit.Rect(plate, "Bar", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(x, 24), new Vector2(50, h), new Vector2(0.5f, 0)); UIKit.Gradient(K.Paint(bar, "ui_soft", Color.white, false, 1.6f), best ? T.gold : T.aqua, best ? T.orange : T.blue); if (best || i == n - 1) K.Text(plate, r.Score.ToString("N0"), 26, best ? T.gold : T.text, 0.5f, 0, x, h + 44, 120, 34); } y += 350;
+            Head("LAST " + runs.Count + (runs.Count == 1 ? " RUN" : " RUNS"), ref y);
+            foreach (var r in runs)
+            {
+                var row = UIKit.Row(content, "Run", y, 128); row.sizeDelta = new Vector2(-12, 128); K.Paint(UIKit.Fill(row, "Bg"), "ui_round", UIKit.A(T.navy, 0.8f), false, 1.5f); K.Text(row, r.Score.ToString("N0"), 50, T.text, 0, 1, 220, -42, 380, 60, TextAlignmentOptions.Left); K.Text(row, r.Ended.ToString("d MMM, HH:mm") + "   " + (r.World == null ? "" : Game.Catalog.themes[Game.Catalog.WorldIndex(r.World)].displayName), 28, T.muted, 0, 0, 290, 32, 520, 40, TextAlignmentOptions.Left);
+                K.Text(row, r.Distance.ToString("N0") + " m", 38, T.aqua, 1, 1, -150, -40, 260, 50, TextAlignmentOptions.Right); K.Text(row, "+" + r.Coins.ToString("N0") + " coins" + (r.Gems > 0 ? "   +" + r.Gems + " gems" : ""), 28, T.gold, 1, 0, -210, 32, 380, 40, TextAlignmentOptions.Right); y += 138;
+            }
+        }
+        private void Statistics(ref float y)
+        {
+            var s = Game.Store; var c = Game.Catalog; long runs = s.Stat(StatType.Runs); Head("RECORDS", ref y); Line("Best score", s.BestScore.ToString("N0"), ref y, T.gold); Line("Longest run", s.BestDistance.ToString("N0") + " m", ref y, T.gold); Line("Longest clean swim", s.Stat(StatType.CleanDistance).ToString("N0") + " m", ref y); Line("Most coins in a row", s.Stat(StatType.Combo).ToString("N0"), ref y); y += 16;
+            Head("YOUR JOURNEY", ref y); Line("Level", s.Level.ToString(), ref y); Line("Runs", runs.ToString("N0"), ref y); Line("Total distance", s.TotalDistance.ToString("N0") + " m", ref y); if (runs > 0) Line("Average distance", (s.TotalDistance / runs).ToString("N0") + " m", ref y); Line("Coins collected", s.Stat(StatType.Coins).ToString("N0"), ref y); Line("Gems found", s.Stat(StatType.Gems).ToString("N0"), ref y); y += 16;
+            Head("MOVES", ref y); Line("Jumps", s.Stat(StatType.Jumps).ToString("N0"), ref y); Line("Slides", s.Stat(StatType.Slides).ToString("N0"), ref y); Line("Lane changes", s.Stat(StatType.LaneSwitches).ToString("N0"), ref y); Line("Power-ups", s.Stat(StatType.PowerUps).ToString("N0"), ref y); Line("Hoverboards", s.Stat(StatType.BoardsUsed).ToString("N0"), ref y); y += 16;
+            Head("COLLECTION", ref y); float y2 = y; void Own(string n, ShopItem[] l) { int h = 0; foreach (var i in l) if (Game.Economy.Owns(i)) h++; Line(n, h + " of " + l.Length, ref y2, h == l.Length ? T.gold : (Color?)null); } Own("Heroes", c.characters); Own("Boards", c.boards); Own("Outfits", c.skins); Own("Trails", c.trails); Own("Pals", c.companions); y = y2; int done = 0; foreach (var a in Game.Missions.Achievements) if (a.Done) done++; Line("Achievements", done + " of " + Game.Missions.Achievements.Count, ref y);
         }
         private static string Label(string t) => t switch { "purchase" => "Shop purchase", "upgrade" => "Upgrade", "bundle" => "Bundle contents", "run_reward" => "Run reward", "level_reward" => "Level reward", "daily" => "Daily reward", "mission" => "Mission reward", "achievement" => "Achievement reward", "import" => "Earlier version", _ => "Welcome gift" };
+        private void Empty(string s, ref float y) { K.Icon(content, "ic_run", T.aqua, 0.5f, 1, 0, -200, 160); K.Text(content, s, 40, T.muted, 0.5f, 1, 0, -340, 860, 60); y += 420; }
         private void Head(string s, ref float y) { var r = UIKit.Row(content, "Head", y + 10, 60); K.Text(r, s, 40, T.gold, 0, 0.5f, 330, 0, 620, 56, TextAlignmentOptions.Left); y += 76; }
         private void Line(string a, string b, ref float y, Color? c = null) { var r = UIKit.Row(content, "Line", y, 70); r.sizeDelta = new Vector2(-12, 70); K.Paint(UIKit.Fill(r, "Bg"), "ui_round", UIKit.A(T.navy, 0.75f), false, 1.9f); K.Text(r, a, 34, T.muted, 0, 0.5f, 280, 0, 500, 50, TextAlignmentOptions.Left); K.Text(r, b, 36, c ?? T.text, 1, 0.5f, -240, 0, 430, 50, TextAlignmentOptions.Right); y += 78; }
-        private void Tile(float x, float y, float w, Sprite pic, string icon, Color c, string label, Action act) { var r = UIKit.At(content, "Tile", 0.5f, 1, x, -y - 134, w, 262); K.Card(r); K.Picture(r, pic, icon, c, 0.5f, 1, 0, -106, 184, 184); K.Text(r, label, 30, T.text, 0.5f, 0, 0, 34, w - 24, 44); var b = r.gameObject.AddComponent<UIButton>(); b.Clicked += () => { Game.Audio.Play(SoundId.Click); Close(); act(); }; }
+        private void Tile(float x, float y, float w, Sprite pic, string icon, Color c, string label, Action act) { var r = UIKit.At(content, "Tile", 0.5f, 1, x, -y - 134, w, 262); K.Card(r); K.Picture(r, pic, icon, c, 0.5f, 1, 0, -106, 176, 176); K.Text(r, label, 30, T.text, 0.5f, 0, 0, 34, w - 24, 44); var b = r.gameObject.AddComponent<UIButton>(); b.Clicked += () => { Game.Audio.Play(SoundId.Click); Close(); act(); }; }
     }
 
     /// <summary>Seven day reward calendar.</summary>
@@ -108,7 +135,7 @@ namespace EndlessRunner
     public sealed class SettingsView
     {
         private readonly UIKit k; private readonly GameManager game; public readonly UIPanel Panel, Info; private readonly TextMeshProUGUI infoTitle, infoText; private readonly RectTransform infoContent; private readonly Action<int> markQuality; private readonly List<Action> sync = new List<Action>();
-        public const string Help = "<color=#35D9F5>MOVE</color>\nSwipe left or right to change lanes, up to swim over low coral and down to slide under gates.\n\n<color=#35D9F5>HOVERBOARD</color>\nDouble tap or press the board button. For 30 seconds it saves you from one crash.\n\n<color=#35D9F5>POWER-UPS</color>\nMagnet pulls in coins. Jetpack lifts you above everything. Spring boots jump higher. Double score doubles your points. Shield absorbs one crash. Boost makes you fast and unstoppable. Taking the same one again restarts its timer.\n\n<color=#35D9F5>THE SHARK</color>\nBumping into something from the side makes you stumble and the shark comes closer. Stumble again too soon and the run is over.\n\n<color=#35D9F5>PROGRESS</color>\nEvery run gives coins, gems and experience. New levels open new worlds. Every three claimed missions raise your score multiplier for good.";
+        public const string Help = "<color=#35D9F5>MOVE</color>\nSwipe left or right to change lanes, up to swim over low coral and down to slide under gates.\n\n<color=#35D9F5>HOVERBOARD</color>\nDouble tap or press the board button. For 30 seconds it saves you from one crash.\n\n<color=#35D9F5>POWER-UPS</color>\nMagnet pulls in coins. Jetpack lifts you above everything. Spring boots jump higher. Double score doubles your points. Shield absorbs one crash. Boost makes you fast and unstoppable. Taking the same one again restarts its timer.\n\n<color=#35D9F5>THE SHARK</color>\nBumping into something from the side makes you stumble and the shark comes closer. Stumble again too soon and the run is over.\n\n<color=#35D9F5>PROGRESS</color>\nEvery run gives coins, gems and experience. New levels open new worlds. Every three claimed missions raise your score multiplier for good. Your runs and statistics are in the bag.\n\n<color=#35D9F5>PALS</color>\nA pal from the shop swims beside you. It is only for company and does not change the game.";
         public const string Privacy = "Coral Rush works completely offline.\n\nThe game does not collect, send or sell any data. There are no accounts, no advertisements, no in-app purchases with real money and no analytics.\n\nYour progress is stored only on this device, in the private storage of the app. It may be part of your own Android backup if you have turned that on. Removing the app removes your progress.\n\nThe only device permission that the game uses is vibration.";
         public const string Credits = "<color=#FFC62E>CORAL RUSH</color>\nAn original endless underwater adventure\n\n<color=#35D9F5>Studio</color>\nMuhammad Younis\n\n<color=#35D9F5>3D models, animation, music, sounds and icons</color>\nMade for this game\n\n<color=#35D9F5>Engine</color>\nMade with Unity. Unity is a trademark of Unity Technologies.\n\n<color=#35D9F5>Font</color>\nInter by The Inter Project Authors, SIL Open Font License 1.1";
 

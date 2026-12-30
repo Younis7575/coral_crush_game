@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 0
   currency: 0
   price: 400
+  unlockLevel: 1
   portrait: {fileID: 21300000, guid: 888a922d2402b496ba690c49240fde9d, type: 3}
   icon: ic_bolt
   color: {r: 1, g: 0.56078434, b: 0.16470589, a: 1}

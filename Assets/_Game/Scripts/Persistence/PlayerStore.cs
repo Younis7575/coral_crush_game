@@ -13,7 +13,7 @@ namespace EndlessRunner
     public struct RunReward { public int Coins, Gems, Xp; public bool NewBest; }
 
     /// <summary>Equipment slots.</summary>
-    public static class Slots { public const string Character = "character", Board = "board", Skin = "skin", Trail = "trail", World = "world"; }
+    public static class Slots { public const string Character = "character", Board = "board", Skin = "skin", Trail = "trail", Companion = "companion", World = "world"; }
 
     /// <summary>
     /// The player's data. Reads come from a cache; every write is one database transaction, and the cache
@@ -37,6 +37,7 @@ namespace EndlessRunner
             try { db = new GameDatabase(file); Persistent = true; }
             catch (Exception e) when (e is SqlException || e is IOException || e is UnauthorizedAccessException) { Debug.LogError("Progress cannot be saved: " + e.Message); db = new GameDatabase(":memory:"); }
             if (db.Scalar("SELECT COUNT(*) FROM PlayerProfile") == 0) FirstInstall(legacyJson);
+            try { Compact(); } catch (SqlException e) { Debug.LogWarning("Old records were not compacted: " + e.Message); }
             Refresh(); if (Persistent) db.Backup(true);
         }
 
@@ -125,6 +126,8 @@ namespace EndlessRunner
         }
         /// <summary>Equips an owned item, or selects a world.</summary>
         public PurchaseResult Equip(string slot, string id) => Write(() => { if (slot != Slots.World && !Has(id, slot)) Decline(PurchaseResult.Locked); PutEquipped(slot, id); });
+        /// <summary>Empties an equipment slot.</summary>
+        public PurchaseResult Unequip(string slot) => Write(() => db.Sql.Execute("DELETE FROM EquippedItems WHERE slot=?", slot));
         /// <summary>Equips inside <see cref="Write"/>.</summary>
         public void PutEquipped(string slot, string id) => db.Sql.Execute("INSERT OR REPLACE INTO EquippedItems(slot, item_id, updated_at) VALUES(?,?,?)", slot, id, GameDatabase.Now);
 
@@ -154,6 +157,39 @@ namespace EndlessRunner
                 Move(Currency.Coins, paid.Coins, "run_reward", runId); Move(Currency.Gems, paid.Gems, "run_reward", runId); AddXp(paid.Xp);
             });
             reward = result == PurchaseResult.Success ? paid : new RunReward(); return result;
+        }
+
+        // ---------- records ----------
+        /// <summary>Lifetime total or record of a statistic.</summary>
+        public long Stat(StatType s) => db.Scalar("SELECT value FROM PlayerStats WHERE stat=?", s.ToString());
+        /// <summary>Adds to a lifetime statistic. Call inside <see cref="Write"/>.</summary>
+        public void AddStat(StatType s, long amount)
+        {
+            if (db.Sql.Execute(MissionData.KeepsBest(s) ? "UPDATE PlayerStats SET value=MAX(value,?) WHERE stat=?" : "UPDATE PlayerStats SET value=value+? WHERE stat=?", amount, s.ToString()) == 0) db.Sql.Execute("INSERT INTO PlayerStats(stat, value) VALUES(?,?)", s.ToString(), amount);
+        }
+        /// <summary>One finished run.</summary>
+        public struct RunRecord { public int Score, Distance, Coins, Gems; public string World; public DateTime Ended; }
+        /// <summary>The latest runs, newest first.</summary>
+        public List<RunRecord> RecentRuns(int count)
+        {
+            var l = new List<RunRecord>(); foreach (var r in db.Sql.Query("SELECT score, distance, coins_earned, gems_earned, world_id, ended_at FROM RunHistory ORDER BY ended_at DESC, rowid DESC LIMIT ?", count))
+            { DateTime.TryParse(r[5] as string, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at); l.Add(new RunRecord { Score = Int(r[0]), Distance = (int)Convert.ToDouble(r[1]), Coins = Int(r[2]), Gems = Int(r[3]), World = r[4] as string, Ended = at.ToLocalTime() }); }
+            return l;
+        }
+        public const int KeepRuns = 500, KeepMovements = 2000;
+        /// <summary>
+        /// Keeps the file small. Old runs are dropped, their totals live on in PlayerStats. Old repeatable movements are
+        /// replaced by one sum for each currency, so the ledger still adds up. One-time rewards keep their own rows for ever.
+        /// </summary>
+        public void Compact(int runs = KeepRuns, int movements = KeepMovements)
+        {
+            const string old = " FROM Transactions WHERE type IN ('run_reward','purchase','upgrade','bundle','archive') AND rowid <= (SELECT MAX(rowid) FROM Transactions) - ?";
+            if (db.Scalar("SELECT COUNT(*) FROM RunHistory") > runs + 100) db.InTransaction(() => db.Sql.Execute("DELETE FROM RunHistory WHERE rowid NOT IN (SELECT rowid FROM RunHistory ORDER BY ended_at DESC, rowid DESC LIMIT ?)", runs));
+            if (db.Scalar("SELECT COUNT(*)" + old, movements) > 500) db.InTransaction(() =>
+            {
+                var sums = db.Sql.Query("SELECT currency, SUM(amount), MIN(created_at)" + old + " GROUP BY currency", movements); db.Sql.Execute("DELETE" + old, movements); int id = -1;
+                foreach (var r in sums) { long low = Math.Min(0, db.Scalar("SELECT MIN(rowid) FROM Transactions")) + id; db.Sql.Execute("INSERT INTO Transactions(rowid, transaction_id, type, currency, amount, created_at) VALUES(?,?,'archive',?,?,?)", low, Guid.NewGuid().ToString("N"), r[0], r[1], r[2]); }
+            });
         }
 
         // ---------- cache ----------

@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 0
   currency: 0
   price: 0
+  unlockLevel: 1
   portrait: {fileID: 21300000, guid: 177f22a8bcbb8444287254748298aa7a, type: 3}
   material: {fileID: 2100000, guid: 7f24ac3d6e40949c08897f96ff6984ff, type: 2}
   accent: {r: 1, g: 0.43529412, b: 0.36862746, a: 1}

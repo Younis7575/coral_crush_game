@@ -447,7 +447,10 @@ if '--pics' in sys.argv:
      'bundle_starter':loot((coin,-.22,.2,.5),(heart,.2,.22,.5)),'bundle_diver':loot((heart,-.25,.2,.5),(rocket,.02,.3,.5),(coin,.28,.18,.45)),'bundle_treasure':loot((coin,-.3,.16,.5),(coin,0,.3,.55),(coin,.3,.16,.5)),
      'trail_bubbles':bubbles('gCyan','white'),'trail_gold':bubbles('gGold','gold'),'trail_petals':bubbles('gPink','hot'),'trail_neon':bubbles('gTeal','gPurple','gBlue'),'trail_pearl':bubbles('white','lilac','gGold'),**{f'board_{i+1}':(lambda b,i=i:board(b.at(0,0,0,62,.62,0,-24),i)) for i in range(5)}}
     sc.render.film_transparent=True; bg.inputs[0].default_value=(.75,.85,1,1); bg.inputs[1].default_value=.9; L.data.energy=3.4; L.rotation_euler=(math.radians(38),math.radians(-18),math.radians(-24)); bs.inputs['Emission Strength'].default_value=.55; bs.inputs['Roughness'].default_value=.35
-    for n,f in PIC.items():
-        b=B(); f(b); o=b.obj('Pic_'+n,'Pics'); c=put('Pic_'+n,0,0,0); c.rotation_euler=(0,0,math.radians(-20 if n[:5] not in('board','trail') else 0)); bpy.context.view_layer.update(); pts=[c.matrix_world@V(q) for q in c.bound_box]; mid=sum(pts,V())/8
+    PALS=['Clown','Puff','Turtle','Seahorse','JellyPink','MantaGlow','Angler']
+    for n,f in list(PIC.items())+[('pal_'+x.lower(),x) for x in PALS]:
+        if isinstance(f,str): c=put('Life_'+f,0,0,0); c.rotation_euler=(math.radians(-42 if f in('MantaGlow','Turtle') else 0),0,math.radians(-55))
+        else: b=B(); f(b); o=b.obj('Pic_'+n,'Pics'); c=put('Pic_'+n,0,0,0); c.rotation_euler=(0,0,math.radians(-20 if n[:5] not in('board','trail') else 0))
+        bpy.context.view_layer.update(); pts=[c.matrix_world@V(q) for q in c.bound_box]; mid=sum(pts,V())/8
         w=max(max(p.x for p in pts)-min(p.x for p in pts),max(p.z for p in pts)-min(p.z for p in pts)); cam.data.ortho_scale=w*1.12; cam.location=mid+V((0,6,1.4)); cam.rotation_euler=(mid-cam.location).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x=sc.render.resolution_y=256; sc.render.filepath=os.path.join(D,'pic_'+n+'.png'); bpy.ops.render.render(write_still=True); bpy.data.objects.remove(c)
 print('DONE')

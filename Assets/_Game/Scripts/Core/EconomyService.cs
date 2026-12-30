@@ -15,15 +15,17 @@ namespace EndlessRunner
         public event Action SelectionChanged;
 
         /// <summary>Equipment slot of a unique item, or null for consumables and bundles.</summary>
-        public static string SlotOf(ShopItem i) => i switch { CharacterData _ => Slots.Character, HoverboardData _ => Slots.Board, SkinData _ => Slots.Skin, TrailData _ => Slots.Trail, _ => null };
+        public static string SlotOf(ShopItem i) => i switch { CharacterData _ => Slots.Character, HoverboardData _ => Slots.Board, SkinData _ => Slots.Skin, TrailData _ => Slots.Trail, CompanionData _ => Slots.Companion, _ => null };
         public bool Owns(ShopItem i) => (SlotOf(i) != null || i is BundleData b && b.oneTime) && store.Owns(i.id);
         public bool IsEquipped(ShopItem i) { string s = SlotOf(i); return s != null && store.Equipped(s) == i.id; }
+        /// <summary>True when the player has reached the level that an item asks for.</summary>
+        public bool IsUnlocked(ShopItem i) => store.Level >= i.unlockLevel;
         public bool CanAfford(ShopItem i) => (i.currency == Currency.Coins ? store.Coins : store.Gems) >= i.price;
 
         /// <summary>Buys an item. Payment and delivery are one transaction; a new unique item is equipped as well.</summary>
         public PurchaseResult Buy(ShopItem i)
         {
-            string slot = SlotOf(i); var r = i.price < 0 ? PurchaseResult.NotAvailable : Owns(i) ? PurchaseResult.AlreadyOwned : store.Write(() =>
+            string slot = i == null ? null : SlotOf(i); var r = !catalog.Sells(i) || i.price < 0 ? PurchaseResult.NotAvailable : Owns(i) ? PurchaseResult.AlreadyOwned : !IsUnlocked(i) ? PurchaseResult.Locked : store.Write(() =>
             {
                 store.Move(i.currency, -i.price, "purchase", i.id);
                 if (slot != null) { store.Grant(i.id, slot); store.PutEquipped(slot, i.id); }
@@ -40,11 +42,16 @@ namespace EndlessRunner
         /// <summary>Equips an owned item.</summary>
         public PurchaseResult Equip(ShopItem i) { var r = SlotOf(i) == null ? PurchaseResult.NotAvailable : store.Equip(SlotOf(i), i.id); if (r == PurchaseResult.Success) SelectionChanged?.Invoke(); return r; }
 
+        /// <summary>Only companions can be taken off: the runner always needs an outfit and a board.</summary>
+        public static bool CanTakeOff(ShopItem i) => i is CompanionData;
+        public PurchaseResult TakeOff(ShopItem i) { var r = !CanTakeOff(i) || !IsEquipped(i) ? PurchaseResult.NotAvailable : store.Unequip(SlotOf(i)); if (r == PurchaseResult.Success) SelectionChanged?.Invoke(); return r; }
+
         public int LevelOf(UpgradeData u) => Math.Min(store.UpgradeLevel(u.id), u.Levels);
         /// <summary>Current effect of an upgrade track, or <paramref name="fallback"/> when the catalog has none.</summary>
         public float Value(string id, float fallback) { var u = catalog.Upgrade(id); return u == null ? fallback : u.Value(LevelOf(u)); }
         public PurchaseResult BuyUpgrade(UpgradeData u)
         {
+            if (u == null || catalog.Upgrade(u.id) != u) { Purchased?.Invoke(null, PurchaseResult.NotAvailable); return PurchaseResult.NotAvailable; }
             int level = LevelOf(u), cost = u.CostFrom(level); var r = cost < 0 ? PurchaseResult.MaxLevel : store.Write(() => { store.Move(Currency.Coins, -cost, "upgrade", u.id); store.RaiseUpgrade(u.id, level); }); Purchased?.Invoke(null, r); return r;
         }
 

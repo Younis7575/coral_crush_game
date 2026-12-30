@@ -11,6 +11,8 @@ namespace EndlessRunner
         public Rarity rarity;
         public Currency currency;
         public int price;
+        [Tooltip("Player level needed to buy it. Items that are already owned stay owned.")]
+        public int unlockLevel = 1;
         [Tooltip("Picture on shop cards.")]
         public Sprite portrait;
     }

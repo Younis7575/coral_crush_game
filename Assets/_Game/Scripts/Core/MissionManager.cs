@@ -20,7 +20,7 @@ namespace EndlessRunner
     {
         public const int PerPeriod = 4, MaxMultiplier = 30, StarsPerMultiplier = 3;
         private readonly GameCatalog catalog; private readonly PlayerStore store; private readonly Func<DateTime> clock; private readonly List<Goal> daily = new List<Goal>(), weekly = new List<Goal>(), achievements = new List<Goal>();
-        private string dayKey, weekKey;
+        private string dayKey, weekKey; private readonly long[] totals = new long[Enum.GetValues(typeof(StatType)).Length]; private bool counted;
 
         public MissionManager(GameCatalog c, PlayerStore s, Func<DateTime> now = null)
         {
@@ -60,7 +60,7 @@ namespace EndlessRunner
         /// <summary>Feeds an event into every goal that counts <paramref name="stat"/>.</summary>
         public void Report(StatType stat, int amount)
         {
-            if (amount <= 0) return; Report(daily, stat, amount); Report(weekly, stat, amount); Report(achievements, stat, amount);
+            if (amount <= 0) return; int n = (int)stat; totals[n] = MissionData.KeepsBest(stat) ? Math.Max(totals[n], amount) : totals[n] + amount; counted = true; Report(daily, stat, amount); Report(weekly, stat, amount); Report(achievements, stat, amount);
         }
         private void Report(List<Goal> list, StatType stat, int amount)
         {
@@ -74,12 +74,12 @@ namespace EndlessRunner
         /// <summary>Stores changed progress.</summary>
         public void Flush()
         {
-            bool any = false; foreach (var l in Lists) foreach (var g in l) any |= g.Dirty; if (!any) return;
-            if (store.Write(StoreDirty) == PurchaseResult.Success) foreach (var l in Lists) foreach (var g in l) g.Dirty = false;
+            bool any = counted; foreach (var l in Lists) foreach (var g in l) any |= g.Dirty; if (!any) return;
+            if (store.Write(StoreDirty) != PurchaseResult.Success) return; foreach (var l in Lists) foreach (var g in l) g.Dirty = false; Array.Clear(totals, 0, totals.Length); counted = false;
         }
         private void StoreDirty()
         {
-            var sql = store.Database.Sql;
+            var sql = store.Database.Sql; for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) store.AddStat((StatType)i, totals[i]);
             foreach (var l in Lists) foreach (var g in l)
                 {
                     if (!g.Dirty) continue; string now = GameDatabase.Now;

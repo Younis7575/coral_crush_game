@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 1
   currency: 0
   price: 1200
+  unlockLevel: 1
   portrait: {fileID: 21300000, guid: a1af57d8fbe2249c5962648dc3b8a100, type: 3}
   items:
   - itemId: board_charge

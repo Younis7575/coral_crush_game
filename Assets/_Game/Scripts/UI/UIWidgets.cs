@@ -40,6 +40,32 @@ namespace EndlessRunner
         }
     }
 
+    /// <summary>Lets a card grow into place when a page opens.</summary>
+    public sealed class UIPop : MonoBehaviour
+    {
+        public float Delay; private float t;
+        private void Start() => transform.localScale = Vector3.one * 0.7f;
+        private void Update() { t += Time.unscaledDeltaTime; float x = Mathf.Clamp01((t - Delay) / 0.24f) - 1f; transform.localScale = Vector3.one * (0.7f + 0.3f * (1f + 2.2f * x * x * x + 1.2f * x * x)); if (x >= 0f) { transform.localScale = Vector3.one; Destroy(this); } }
+    }
+
+    /// <summary>Slow floating movement, as if the element were in water.</summary>
+    public sealed class UIFloat : MonoBehaviour
+    {
+        public float Height = 8f, Turn = 1.2f, Rate = 1.1f; private RectTransform r; private Vector2 home; private Quaternion rest;
+        private void Awake() { r = (RectTransform)transform; home = r.anchoredPosition; rest = r.localRotation; }
+        private void Update() { float a = Time.unscaledTime * Rate; r.anchoredPosition = home + Vector2.up * (Mathf.Sin(a) * Height); r.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Sin(a * 0.7f) * Turn); }
+    }
+
+    /// <summary>The runner in the menu: a drag turns it, a tap makes it react.</summary>
+    public sealed class HeroTouch : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerClickHandler
+    {
+        public event Action<float> Dragged; public event Action Tapped;
+        public void OnPointerDown(PointerEventData e) { }
+        public void OnDrag(PointerEventData e) => Dragged?.Invoke(e.delta.x / Mathf.Max(1, Screen.width));
+        public void OnPointerClick(PointerEventData e) { if (!e.dragging) Tap(); }
+        public void Tap() => Tapped?.Invoke();
+    }
+
     /// <summary>Turns horizontal drags into rotation of the menu runner.</summary>
     public sealed class DragArea : MonoBehaviour, IDragHandler, IPointerDownHandler { public event Action<float> Dragged; public void OnPointerDown(PointerEventData e) { } public void OnDrag(PointerEventData e) => Dragged?.Invoke(e.delta.x / Mathf.Max(1, Screen.width)); }
 

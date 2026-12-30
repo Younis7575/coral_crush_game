@@ -10,6 +10,7 @@ namespace EndlessRunner
         [SerializeField] private GameCatalog catalog;
         [SerializeField] private InputReader input;
         [SerializeField] private PlayerController player;
+        [SerializeField] private CompanionSwimmer companion;
         [SerializeField] private TrackSpawner track;
         [SerializeField] private ChaserController chaser;
         [SerializeField] private CameraRig cameraRig;
@@ -94,7 +95,7 @@ namespace EndlessRunner
                     if ((crashTimer -= dt) <= 0f) EndRun(); break;
                 case GameState.GameOver: chaser.Tick(player.Motor, dt); cameraRig.TickRun(player.Motor, 0f, true, dt); break;
             }
-            themes.Tick(player.Motor.Z, dt); life.Tick(player.Motor.Z, dt);
+            companion.Tick(player.transform.position, State == GameState.Menu, cameraRig.SheetOpen, dt); themes.Tick(player.Motor.Z, dt); life.Tick(player.Motor.Z, dt);
         }
 
         private void TickRun(float dt)
@@ -116,7 +117,7 @@ namespace EndlessRunner
             Time.timeScale = 1f; Missions.Roll(); PowerUps.Clear(); OnRunCleared(); Speed.Reset(); Score.Reset(Missions.Multiplier); player.ResetRun();
             RevivesUsed = 0; NewBest = false; reported = cleanFrom = 0; coinPitch = 0; bestBefore = Store.BestScore; runId = Guid.NewGuid().ToString("N"); runStarted = GameDatabase.Now;
             var route = Route(); track.SetRoute(route); track.ResetTrack(SeedOverride ?? Environment.TickCount); runStarting = true; EnterWorld(route[0], true); runStarting = false; life.Restart(0f, false); chaser.ResetChase(catalog.gameplay.stumbleWindow);
-            player.Visual?.OnRun(); cameraRig.Snap(player.Motor); cameraRig.BeginBlend(); audioManager.Duck(false); vfx.SetRunning(true);
+            companion.Snap(false); player.Visual?.OnRun(); cameraRig.Snap(player.Motor); cameraRig.BeginBlend(); audioManager.Duck(false); vfx.SetRunning(true);
             Missions.Report(StatType.Runs, 1); SetState(GameState.Running);
             float boost = Economy.Value(UpgradeId.StartBoost, 0f); if (boost > 0f) PowerUps.Activate(PowerUpType.Boost, boost); headStartTimer = HeadStartWindow;
         }
@@ -151,13 +152,13 @@ namespace EndlessRunner
             Haptics.Enabled = Store.GetBool("haptics", true); bool calm = Store.GetBool("reduced_motion", false); cameraRig.ReducedMotion = calm; vfx.SetReducedMotion(calm);
         }
         /// <summary>Shows the equipped character, outfit, board and trail.</summary>
-        public void RefreshLoadout() { player.SetCharacter(catalog.Character(Store.Equipped(Slots.Character))); player.SetSkin(catalog.Skin(Store.Equipped(Slots.Skin))); player.SetBoardModel(catalog.Board(Store.Equipped(Slots.Board))); vfx.SetTrail(catalog.Trail(Store.Equipped(Slots.Trail))); }
+        public void RefreshLoadout() { player.SetCharacter(catalog.Character(Store.Equipped(Slots.Character))); player.SetSkin(catalog.Skin(Store.Equipped(Slots.Skin))); player.SetBoardModel(catalog.Board(Store.Equipped(Slots.Board))); vfx.SetTrail(catalog.Trail(Store.Equipped(Slots.Trail))); companion.Show(catalog.Companion(Store.Equipped(Slots.Companion))); }
 
         /// <summary>Shows an item on the menu runner without equipping it.</summary>
         public void Preview(ShopItem i)
         {
             if (State != GameState.Menu) return; player.PoseOnBoard(i is HoverboardData); vfx.SetRunning(i is TrailData);
-            if (i is CharacterData c) { player.SetCharacter(c); player.Visual?.Greet(false); } else if (i is SkinData s) { player.SetSkin(s); player.Visual?.Greet(false); } else if (i is HoverboardData b) player.SetBoardModel(b); else if (i is TrailData t) vfx.SetTrail(t);
+            if (i is CharacterData c) { player.SetCharacter(c); player.Visual?.Greet(false); } else if (i is SkinData s) { player.SetSkin(s); player.Visual?.Greet(false); } else if (i is HoverboardData b) player.SetBoardModel(b); else if (i is TrailData t) vfx.SetTrail(t); else if (i is CompanionData p) companion.Show(p);
         }
         /// <summary>Returns to the equipped look.</summary>
         public void EndPreview() { RefreshLoadout(); if (State != GameState.Menu) return; player.PoseOnBoard(false); player.FaceFront(); vfx.SetRunning(false); }
@@ -172,7 +173,7 @@ namespace EndlessRunner
         private void EnterMenu()
         {
             PowerUps.Clear(); OnRunCleared(); player.ResetRun(); chaser.gameObject.SetActive(false); State = GameState.Menu; Missions.Roll(); themes.MenuLight = true; PreviewWorld();
-            player.Visual?.OnIdle(); cameraRig.BeginBlend(); audioManager.Duck(false); audioManager.PlayMusic(null); SetState(GameState.Menu);
+            companion.Snap(true); player.Visual?.OnIdle(); cameraRig.BeginBlend(); audioManager.Duck(false); audioManager.PlayMusic(null); SetState(GameState.Menu);
         }
 
         private void OnRunCleared() { vfx.SetJet(false); vfx.SetBoost(false); vfx.SetSpeedLines(false); vfx.SetRunning(false); vfx.SetBoardTrail(false, Color.white); player.SetShield(false); }

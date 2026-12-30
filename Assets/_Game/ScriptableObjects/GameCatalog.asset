@@ -45,6 +45,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3fb2f2b4153824cd48b6c9d0f57794cc, type: 2}
   - {fileID: 11400000, guid: 10e7eeabb5f6f4d03b409e5e3e1e7544, type: 2}
   - {fileID: 11400000, guid: 66c555df08752404a9f628f2c72f013a, type: 2}
+  companions:
+  - {fileID: 11400000, guid: 6a278f53ff54b424a8b755de52316802, type: 2}
+  - {fileID: 11400000, guid: 2f138e2d9ac1240359b143175b3f2818, type: 2}
+  - {fileID: 11400000, guid: 3546305fad4f7411bb1bb19aa1ea1b73, type: 2}
+  - {fileID: 11400000, guid: 8d3274dde129548dda8efa0b0c2e43e4, type: 2}
+  - {fileID: 11400000, guid: 3d47896b833b347b19bec23289df6649, type: 2}
+  - {fileID: 11400000, guid: 2f6538b3923684859b73494d5bcb4113, type: 2}
+  - {fileID: 11400000, guid: 3b3f90458a75946b4be039824badd25a, type: 2}
   consumables:
   - {fileID: 11400000, guid: 2f17b86d2eaac4ec6b5c05163c13dd93, type: 2}
   - {fileID: 11400000, guid: 408877f11bb5347f2b4e84624b07ba2e, type: 2}

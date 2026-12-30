@@ -12,6 +12,7 @@ namespace EndlessRunner
         public SkinData[] skins;
         public TrailData[] trails;
         public HoverboardData[] boards;
+        public CompanionData[] companions;
         public ConsumableData[] consumables;
         public BundleData[] bundles;
         public UpgradeData[] upgrades;
@@ -28,9 +29,13 @@ namespace EndlessRunner
         public HoverboardData Board(string id) => Find(boards, id) ?? boards[0];
         public SkinData Skin(string id) => Find(skins, id) ?? skins[0];
         public TrailData Trail(string id) => Find(trails, id) ?? trails[0];
+        /// <summary>The companion with this id, or null for none.</summary>
+        public CompanionData Companion(string id) => Find(companions, id);
+        /// <summary>True for items that this catalogue really sells.</summary>
+        public bool Sells(ShopItem i) => i != null && !string.IsNullOrEmpty(i.id) && (Unique(i.id) == i || Find(consumables, i.id) == i || Find(bundles, i.id) == i);
         public int WorldIndex(string id) { for (int i = 0; i < themes.Length; i++) if (themes[i].id == id) return i; return 0; }
-        /// <summary>A character, board, skin or trail by id, or null.</summary>
-        public ShopItem Unique(string id) { ShopItem i = Find(characters, id); if (i == null) i = Find(boards, id); if (i == null) i = Find(skins, id); if (i == null) i = Find(trails, id); return i; }
+        /// <summary>A character, board, skin, trail or companion by id, or null.</summary>
+        public ShopItem Unique(string id) { ShopItem i = Find(characters, id); if (i == null) i = Find(boards, id); if (i == null) i = Find(skins, id); if (i == null) i = Find(trails, id); if (i == null) i = Find(companions, id); return i; }
         // Returns a true null, so that the ?? operator above works with Unity objects.
         private static T Find<T>(T[] list, string id) where T : ShopItem { if (list != null) foreach (var x in list) if (x != null && x.id == id) return x; return null; }
     }

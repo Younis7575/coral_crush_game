@@ -17,6 +17,9 @@ namespace EndlessRunner
         public int unlockLevel = 1;
         public Sprite portrait;
         public AudioClip music;
+        [Tooltip("Turns the blue of the interface toward this world. 0 keeps it, 0.1 is violet, -0.05 is turquoise.")]
+        [Range(-0.5f, 0.5f)] public float uiHue;
+        [Range(0.5f, 1.2f)] public float uiBrightness = 1f;
         [Header("Water")]
         public Color skyTop = Color.blue;
         public Color skyHorizon = Color.white;

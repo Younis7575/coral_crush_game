@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89717253d4bac45d18669f253a9b11f8, type: 3}
+  m_Name: Pal_Clown
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.CompanionData
+  id: pal_sunny
+  displayName: Sunny Bunch
+  tagline: Small, brave and always together
+  rarity: 0
+  currency: 0
+  price: 900
+  unlockLevel: 1
+  portrait: {fileID: 21300000, guid: 769b0a57dff0748ca9b29e8b0a51abde, type: 3}
+  accent: {r: 1, g: 0.5686275, b: 0.21960784, a: 1}
+  prefab: {fileID: 2304686970127505082, guid: 0347a583fc6f04905ba813cbc885f3d9, type: 3}
+  bob: 0.07
+  bobRate: 4.5

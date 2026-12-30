@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89717253d4bac45d18669f253a9b11f8, type: 3}
+  m_Name: Pal_MantaGlow
+  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.CompanionData
+  id: pal_ray
+  displayName: Ray
+  tagline: Draws light into the dark
+  rarity: 2
+  currency: 0
+  price: 9000
+  unlockLevel: 4
+  portrait: {fileID: 21300000, guid: b40cb469f5e6a4269a209c45754f7932, type: 3}
+  accent: {r: 0.23921569, g: 1, b: 0.8156863, a: 1}
+  prefab: {fileID: 5572203442702635369, guid: 725a041de6de24c18842cf12f9593610, type: 3}
+  bob: 0.1
+  bobRate: 2

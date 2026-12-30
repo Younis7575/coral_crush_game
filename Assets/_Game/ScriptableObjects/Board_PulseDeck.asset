@@ -18,6 +18,7 @@ MonoBehaviour:
   rarity: 1
   currency: 0
   price: 4500
+  unlockLevel: 1
   portrait: {fileID: 21300000, guid: 7293cec2402aa4baeb7513e80f0cb860, type: 3}
   trail: {r: 1, g: 0.38431373, b: 0.72156864, a: 1}
   prefab: {fileID: 8866807741447130922, guid: 7358f72ffec914504baef344f8b96f88, type: 3}
