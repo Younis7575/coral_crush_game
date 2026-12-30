@@ -8,7 +8,7 @@ namespace EndlessRunner
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Transform boardRoot;
         [SerializeField] private GameObject jetpackModel, bootsModel, bootsModelRight, magnetModel, shieldModel;
-        [SerializeField] private float leanAngle = 13f;
+        [SerializeField] private float leanAngle = 17f;
         private GameObject characterInstance, boardInstance; private CharacterData shownCharacter; private HoverboardData shownBoard;
         private float lean, boardTime, shieldPop; private SkinData skin;
 
@@ -26,7 +26,6 @@ namespace EndlessRunner
             Motor.Landed += v => Visual?.OnLand(v, OnBoard);
             Motor.SlideStarted += r => Visual?.OnSlide(r && !OnBoard);
             Motor.SlideEnded += () => Visual?.OnSlideEnd();
-            Motor.LaneChanged += d => Visual?.OnDodge(d, Motor, OnBoard);
             SetAttachments(false, false, false); SetShield(false);
         }
 
@@ -81,7 +80,8 @@ namespace EndlessRunner
             if (shieldModel != null && shieldModel.activeSelf && shieldPop < 1f) { shieldPop = Mathf.Min(1f, shieldPop + dt * 4f); shieldModel.transform.localScale = Vector3.one * Mathf.SmoothStep(0f, 1f, shieldPop); }
             float bob = riding ? 0.24f + Mathf.Sin(boardTime * 5f) * 0.035f : 0f;
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
-            visualRoot.localRotation = Quaternion.Euler(0f, lean * leanAngle, -lean * leanAngle * (OnBoard ? 1.4f : 0.5f));
+            // The runner turns the hips toward the new lane and leans into the curve.
+            visualRoot.localRotation = Quaternion.Euler(0f, lean * leanAngle * (OnBoard ? 0.8f : 1.1f), -lean * leanAngle * (OnBoard ? 1.2f : 0.85f));
         }
 
         private readonly System.Collections.Generic.Dictionary<GameObject, Vector3> gearHome = new System.Collections.Generic.Dictionary<GameObject, Vector3>();
@@ -100,6 +100,7 @@ namespace EndlessRunner
             return null;
         }
 
+        public void TickMenu(float dt) => Visual?.TickMenu(dt);
         /// <summary>Turns the model in the menu preview.</summary>
         public void Spin(float degrees) => visualRoot.Rotate(0f, degrees, 0f, Space.Self);
 

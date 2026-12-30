@@ -87,7 +87,7 @@ namespace EndlessRunner
             float dt = Mathf.Min(Time.deltaTime, MaxStep);
             switch (State)
             {
-                case GameState.Menu: cameraRig.TickMenu(player.transform.position, dt); break;
+                case GameState.Menu: player.TickMenu(dt); cameraRig.TickMenu(player.transform.position, dt); break;
                 case GameState.Running: TickRun(dt); break;
                 case GameState.Crashed:
                     chaser.Tick(player.Motor, dt); cameraRig.TickRun(player.Motor, 0f, true, dt);
@@ -157,7 +157,7 @@ namespace EndlessRunner
         public void Preview(ShopItem i)
         {
             if (State != GameState.Menu) return; player.PoseOnBoard(i is HoverboardData); vfx.SetRunning(i is TrailData);
-            if (i is CharacterData c) player.SetCharacter(c); else if (i is SkinData s) player.SetSkin(s); else if (i is HoverboardData b) player.SetBoardModel(b); else if (i is TrailData t) vfx.SetTrail(t);
+            if (i is CharacterData c) { player.SetCharacter(c); player.Visual?.Greet(false); } else if (i is SkinData s) { player.SetSkin(s); player.Visual?.Greet(false); } else if (i is HoverboardData b) player.SetBoardModel(b); else if (i is TrailData t) vfx.SetTrail(t);
         }
         /// <summary>Returns to the equipped look.</summary>
         public void EndPreview() { RefreshLoadout(); if (State != GameState.Menu) return; player.PoseOnBoard(false); player.FaceFront(); vfx.SetRunning(false); }

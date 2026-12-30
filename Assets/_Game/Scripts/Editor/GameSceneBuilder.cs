@@ -59,8 +59,8 @@ namespace EndlessRunner.EditorTools
                 if (ch) { m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.optimizeGameObjects = false; m.skinWeights = ModelImporterSkinWeights.Standard; }
                 if (an)
                 {
-                    m.animationCompression = ModelImporterAnimationCompression.Optimal; m.SaveAndReimport(); var clips = m.defaultClipAnimations;
-                    foreach (var c in clips) { c.name = c.takeName.Substring(c.takeName.LastIndexOf('|') + 1); c.loopTime = c.name is "Idle" or "Run" or "Fall" or "Hoverboard" or "Jetpack"; if (c.name == "Run") c.events = new[] { new AnimationEvent { functionName = "Footstep", time = 0.02f }, new AnimationEvent { functionName = "Footstep", time = 0.52f } }; }
+                    m.animationCompression = ModelImporterAnimationCompression.Optimal; m.animationRotationError = 0.05f; m.animationPositionError = 0.05f; m.SaveAndReimport(); var clips = m.defaultClipAnimations;
+                    foreach (var c in clips) { c.name = c.takeName.Substring(c.takeName.LastIndexOf('|') + 1); c.loopTime = c.name.StartsWith("Run") || c.name is "Idle" or "Fall" or "Hoverboard" or "Jetpack"; }
                     m.clipAnimations = clips;
                 }
                 m.SaveAndReimport();
@@ -134,14 +134,21 @@ namespace EndlessRunner.EditorTools
         private static GameObject Prefab(string path, Action<GameObject> build) { var g = new GameObject(Path.GetFileName(path)); build(g); var p = PrefabUtility.SaveAsPrefabAsset(g, Root + "Prefabs/" + path + ".prefab"); Object.DestroyImmediate(g); return p; }
         private static GameObject Obs(string name, CellType t, params Obstacle.Box[] b) => Prefab("Obstacles/" + (t == CellType.MovingVehicle ? "Moving_" : "") + name, g => { Model("Props/" + name, world, g.transform); g.AddComponent<Obstacle>().Configure(t, b, null); });
 
+        /// <summary>One state per clip. Running, landing and stumbling blend between clips by the real ground speed.</summary>
         private static AnimatorController Controller()
         {
-            string p = Root + "Animations/Runner.controller"; var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(p); if (c == null) c = AnimatorController.CreateAnimatorControllerAtPath(p); foreach (var x in c.parameters.ToArray()) c.RemoveParameter(x); c.AddParameter(new AnimatorControllerParameter { name = "RunSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
-            var sm = c.layers[0].stateMachine; foreach (var s in sm.states.ToArray()) sm.RemoveState(s.state); int i = 0;
-            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(Root + "Art/Characters/CR_Animations.fbx").OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")))
+            string p = Root + "Animations/Runner.controller"; var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(p); if (c == null) c = AnimatorController.CreateAnimatorControllerAtPath(p);
+            foreach (var x in c.parameters.ToArray()) c.RemoveParameter(x); foreach (var n in new[] { "Speed", "Rate" }) c.AddParameter(new AnimatorControllerParameter { name = n, type = AnimatorControllerParameterType.Float, defaultFloat = n == "Speed" ? 11f : 1f });
+            var sm = c.layers[0].stateMachine; foreach (var s in sm.states.ToArray()) sm.RemoveState(s.state); foreach (var o in AssetDatabase.LoadAllAssetsAtPath(p).OfType<BlendTree>().ToArray()) Object.DestroyImmediate(o, true);
+            var clips = AssetDatabase.LoadAllAssetsAtPath(Root + "Art/Characters/CR_Animations.fbx").OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")).ToDictionary(a => a.name); int i = 0;
+            AnimatorState State(string n, Motion m) { var s = sm.AddState(n, new Vector3(300 + i % 3 * 220, i++ / 3 * 60)); s.motion = m; s.writeDefaultValues = true; return s; }
+            foreach (var set in new[] { "Run", "Land", "Stumble" })
             {
-                var s = sm.AddState(clip.name, new Vector3(300 + i % 3 * 220, i++ / 3 * 60)); s.motion = clip; s.writeDefaultValues = true; if (clip.name == "Run") { s.speedParameter = "RunSpeed"; s.speedParameterActive = true; } if (clip.name == "Idle") sm.defaultState = s;
+                var t = new BlendTree { name = set, blendType = BlendTreeType.Simple1D, blendParameter = "Speed", useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy }; AssetDatabase.AddObjectToAsset(t, c);
+                foreach (var k in clips.Keys.Where(k => k.StartsWith(set)).OrderBy(k => int.Parse(k.Substring(set.Length)))) t.AddChild(clips[k], int.Parse(k.Substring(set.Length)));
+                var s = State(set, t); s.speedParameter = "Rate"; s.speedParameterActive = true;
             }
+            foreach (var k in clips.Keys.Where(k => !char.IsDigit(k[k.Length - 1])).OrderBy(k => k)) { var s = State(k, clips[k]); if (k == "Idle") sm.defaultState = s; }
             EditorUtility.SetDirty(c); return c;
         }
 
@@ -149,7 +156,7 @@ namespace EndlessRunner.EditorTools
         {
             var cfg = SO<GameplayConfig>("GameplayConfig", _ => { }); var eco = SO<EconomyConfig>("EconomyConfig", _ => { }); var ctl = Controller(); const Currency Co = Currency.Coins, Ge = Currency.Gems; const Rarity Cm = Rarity.Common, Ra = Rarity.Rare, Ep = Rarity.Epic, Le = Rarity.Legendary;
             void Item(ShopItem i, string id, string n, string tag, Rarity ra, Currency cur, int price, string pic) { i.id = id; i.displayName = n; i.tagline = tag; i.rarity = ra; i.currency = cur; i.price = price; i.portrait = Pic(pic); }
-            CharacterData Ch(string id, string file, string n, string tag, Rarity ra, Currency cur, int price, string col) => SO<CharacterData>("Character_" + file, c => { Item(c, id, n, tag, ra, cur, price, "char_" + file.ToLowerInvariant()); c.accent = C(col); c.prefab = Prefab("Characters/" + file, g => { var m = Model("Characters/CR_" + file, hero, g.transform); var old = m.GetComponent<Animator>(); if (old != null) Object.DestroyImmediate(old); var rig = m.transform.Find("Rig"); /* clip paths are relative to the armature */ var a = rig.gameObject.AddComponent<Animator>(); a.runtimeAnimatorController = ctl; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate; rig.gameObject.AddComponent<AnimationEventRelay>(); Set(g.AddComponent<CharacterVisual>(), "animator", a); }); });
+            CharacterData Ch(string id, string file, string n, string tag, Rarity ra, Currency cur, int price, string col) => SO<CharacterData>("Character_" + file, c => { Item(c, id, n, tag, ra, cur, price, "char_" + file.ToLowerInvariant()); c.accent = C(col); c.prefab = Prefab("Characters/" + file, g => { var m = Model("Characters/CR_" + file, hero, g.transform); var old = m.GetComponent<Animator>(); if (old != null) Object.DestroyImmediate(old); var rig = m.transform.Find("Rig"); /* clip paths are relative to the armature */ var a = rig.gameObject.AddComponent<Animator>(); a.runtimeAnimatorController = ctl; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate; Set(g.AddComponent<CharacterVisual>(), "animator", a); }); });
             HoverboardData Bd(int i, string id, string n, string tag, Rarity ra, int price, string col) => SO<HoverboardData>("Board_" + n.Replace(" ", ""), b => { Item(b, id, n, tag, ra, Co, price, "pic_board_" + i); b.trail = C(col); b.prefab = Prefab("Boards/" + n.Replace(" ", ""), g => Model("Props/Board_" + i, world, g.transform)); });
             SkinData Sk(string key, string n, string tag, Rarity ra, Currency cur, int price, string col) => SO<SkinData>("Skin_" + key, x => { Item(x, "skin_" + key.ToLowerInvariant(), n, tag, ra, cur, price, "skin_" + key.ToLowerInvariant()); x.accent = C(col); x.material = Outfit(key); });
             TrailData Tr(string key, string n, string tag, Rarity ra, Currency cur, int price, string a, string b, float rate, float size) => SO<TrailData>("Trail_" + key, x => { Item(x, "trail_" + key, n, tag, ra, cur, price, "pic_trail_" + key); x.colorA = C(a); x.colorB = C(b); x.rate = rate; x.size = size; });

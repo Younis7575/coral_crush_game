@@ -126,9 +126,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2668605608433959078, guid: 1fdcf44c7ba1241568cba9087d15dad2, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8551924577383315375}
-    - targetCorrespondingSourceObject: {fileID: 2668605608433959078, guid: 1fdcf44c7ba1241568cba9087d15dad2, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2663715179946299076}
   m_SourcePrefab: {fileID: 100100000, guid: 1fdcf44c7ba1241568cba9087d15dad2, type: 3}
 --- !u!1 &1935638263474734593 stripped
 GameObject:
@@ -157,18 +154,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &2663715179946299076
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1935638263474734593}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93d3ce4ceb28847df97e9d44e2c61a7e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: EndlessRunner::EndlessRunner.AnimationEventRelay
 --- !u!4 &4061885583100731724 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1fdcf44c7ba1241568cba9087d15dad2, type: 3}

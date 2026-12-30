@@ -95,7 +95,7 @@ namespace EndlessRunner.Tests
             for (int i = 0; i < cat.characters.Length; i++)
             {
                 string id = cat.characters[i].id; Rich(); var bd = cat.boards[i % cat.boards.Length]; foreach (var it in new ShopItem[] { cat.characters[i], bd }) { if (!g.Economy.Owns(it)) g.Economy.Buy(it); Assert.AreEqual(PurchaseResult.Success, g.Economy.Equip(it), it.id); } g.ToMenu(); g.RefreshLoadout();
-                for (int f = 0; f < 50; f++) yield return null; var a = g.Player.Visual.Animator; Assert.IsTrue(a.GetCurrentAnimatorStateInfo(0).IsName("Idle"), id + " is not idling"); Snap("c" + i + "a_" + id);
+                for (int f = 0; f < 50; f++) yield return null; var a = g.Player.Visual.Animator; var st = a.GetCurrentAnimatorStateInfo(0); Assert.IsTrue(st.IsName("Idle") || st.IsName("Wave") || st.IsName("IdleLook"), id + " is not idling"); Snap("c" + i + "a_" + id);
                 g.StartRun(); g.PowerUps.GrantInvulnerability(9); var foot = a.transform.Find("Hips/UpperLegL/LowerLegL"); Assert.NotNull(foot, id + " leg bone"); var q = foot.localRotation; float moved = 0; for (int f = 0; f < 40; f++) { yield return null; moved = Mathf.Max(moved, Quaternion.Angle(q, foot.localRotation)); } Assert.Greater(moved, 15f, id + " does not animate"); Snap("c" + i + "b_" + id);
                 g.Store.Write(() => g.Store.AddItem(ItemId.BoardCharge, 1)); g.UseBoard(); for (int f = 0; f < 40; f++) yield return null; Assert.IsTrue(g.Player.OnBoard); Snap("c" + i + "c_" + id);
             }

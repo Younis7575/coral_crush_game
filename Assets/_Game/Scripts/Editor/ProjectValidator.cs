@@ -19,7 +19,7 @@ namespace EndlessRunner.EditorTools
             foreach (var r in scene.GetRootGameObjects()) Check(r, "scene", bad);
             foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { GameSceneBuilder.Root + "Prefabs" })) { string p = AssetDatabase.GUIDToAssetPath(g); Check(AssetDatabase.LoadAssetAtPath<GameObject>(p), p, bad); }
             foreach (var g in AssetDatabase.FindAssets("t:ScriptableObject", new[] { GameSceneBuilder.Root + "ScriptableObjects" })) { string p = AssetDatabase.GUIDToAssetPath(g); Refs(AssetDatabase.LoadAssetAtPath<ScriptableObject>(p), p, bad); }
-            var clips = AssetDatabase.LoadAllAssetsAtPath(GameSceneBuilder.Root + "Art/Characters/CR_Animations.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToArray(); if (clips.Length != 14) bad.Add("Expected 14 clips, found " + clips.Length);
+            var clips = AssetDatabase.LoadAllAssetsAtPath(GameSceneBuilder.Root + "Art/Characters/CR_Animations.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToArray(); if (clips.Length != 24) bad.Add("Expected 24 clips, found " + clips.Length);
             foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { GameSceneBuilder.Root + "Prefabs/Characters" }))
             {
                 var a = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)).GetComponentInChildren<Animator>();

@@ -293,81 +293,6 @@ def pearl(m):
         for j,(l,z,c) in enumerate(((.5,1.5,'pearl'),(.46,1.3,'gPink'),(.38,1.1,'pearl'),(.28,.95,'gCyan'))): m.loft([((x*.05,.15,1.1),(.02,.012),{'Chest':1}),((x*(.05+l*.4),.19,1.1+(z-1.1)*.55+.03),(.045,.01),{'Chest':1}),((x*(.05+l*.8),.24,1.1+(z-1.1)*.95),(.035,.008),{'Chest':1}),((x*(.05+l),.27,z),(.004,.004),{'Chest':1})],c,8)
 CH={'Younis':younis,'Explorer':explorer,'Neon':neon,'Ninja':ninja,'Guardian':guardian,'Knight':knight,'Pearl':pearl,'Zaya':zaya,'Rio':rio,'Nova':nova,'Tariq':tariq,'Koko':koko}
 
-# ---- animation: angles are (forward, inward, twist) in degrees ----
-def setpose(arm,P,loc=(0,0,0)):
-    for b in arm.pose.bones:
-        f,i,t=(tuple(P.get(b.name,(0,)))+(0,0,0))[:3]; s=-1 if b.name[-1]=='R' and b.name[:-1]+'L' in BONES else 1
-        Q=(M.Rotation(math.radians(t*s),3,'Z')@M.Rotation(math.radians(-f),3,'X')@M.Rotation(math.radians(i*s),3,'Y')).to_quaternion()
-        r=b.bone.matrix_local.to_quaternion(); q=r.inverted()@Q@r
-        if q.dot(b.rotation_quaternion)<0: q=-q
-        b.rotation_quaternion=q; b.location=(0,0,0)
-    h=arm.pose.bones['Hips']; h.location=h.bone.matrix_local.to_3x3().inverted()@V(loc)
-def lowest(o):
-    dg=bpy.context.evaluated_depsgraph_get(); dg.update(); e=o.evaluated_get(dg); me=e.to_mesh(); z=min(v.co.z for v in me.vertices); e.to_mesh_clear(); return z
-def sym(d):
-    r={}
-    for k,v in d.items():
-        if k[-1]=='*': r[k[:-1]+'L']=r[k[:-1]+'R']=v
-        else: r[k]=v
-    return r
-def run(p,amp=1.):
-    P={}; tau=2*math.pi
-    for s,o in(('L',0),('R',.5)):
-        a=tau*(p+o); P['UpperLeg'+s]=(12+44*amp*math.sin(a),3); P['LowerLeg'+s]=(-(18+46*(1+math.cos(a+.35))),); P['Foot'+s]=(-4+22*math.sin(a+.2),)
-        P['UpperArm'+s]=(-5-48*math.sin(a),17); P['LowerArm'+s]=(88+12*math.sin(-a),0); P['Hand'+s]=(8,)
-    y=math.sin(tau*p); P.update(Hips=(-5,0,9*y),Spine=(-6,0,-8*y),Chest=(-4,0,-12*y),Neck=(5,0,5*y),Head=(8,0,6*y)); return P,.075*(1-math.cos(2*tau*p))/2
-def keys(ks):
-    def f(p):
-        for (t0,A,h0,l0),(t1,B,h1,l1) in zip(ks,ks[1:]):
-            if p<=t1:
-                u=(p-t0)/(t1-t0); u=u*u*(3-2*u); g=lambda d,k:(tuple(d.get(k,(0,)))+(0,0,0))[:3]
-                return {k:tuple(a+(b-a)*u for a,b in zip(g(A,k),g(B,k))) for k in set(A)|set(B)},h0+(h1-h0)*u,tuple(a+(b-a)*u for a,b in zip(l0,l1))
-        return ks[-1][1],ks[-1][2],ks[-1][3]
-    return f
-def K(t,d,h=0,l=(0,0)): return (t,sym(d),h,l)
-STAND={'UpperArm*':(0,17),'LowerArm*':(14,),'UpperLeg*':(2,2),'LowerLeg*':(-4,)}
-R0=run(0)[0]; R1=run(.5)[0]
-TUCK={'UpperLegL':(82,),'LowerLegL':(-95,),'UpperLegR':(28,),'LowerLegR':(-88,),'Foot*':(-20,),'UpperArm*':(40,-45),'LowerArm*':(60,),'Spine':(-8,),'Head':(8,)}
-FALL={'UpperLegL':(42,),'LowerLegL':(-50,),'UpperLegR':(10,),'LowerLegR':(-48,),'Foot*':(-12,),'UpperArm*':(12,-72),'LowerArm*':(35,),'Spine':(-6,)}
-SQ={'UpperLeg*':(72,-6),'LowerLeg*':(-105,),'Foot*':(30,),'Hips':(-14,),'Spine':(-14,),'UpperArm*':(-35,2),'LowerArm*':(50,),'Head':(18,)}
-SLD={'Hips':(48,0,0),'Spine':(-12,),'Chest':(-12,),'Head':(-18,),'UpperLegL':(48,),'LowerLegL':(-12,),'UpperLegR':(58,-4),'LowerLegR':(-92,),'FootL':(15,),'UpperArmL':(38,-28),'LowerArmL':(30,),'UpperArmR':(-62,-12),'LowerArmR':(12,)}
-BALL={'UpperLeg*':(118,),'LowerLeg*':(-135,),'Spine':(-28,),'Chest':(-26,),'Neck':(-20,),'Head':(-24,),'UpperArm*':(62,6),'LowerArm*':(98,)}
-def rolled(a): d=dict(BALL); d['Hips']=(-a,); return d
-def dodge(s):
-    d=dict(R0); d['Hips']=(-8,18*s,-20*s); d['Spine']=(-6,8*s,-8*s); d['Chest']=(-4,4*s,-6*s); d['Head']=(8,-18*s,8*s); o='L' if s>0 else 'R'; d['UpperArm'+o]=(8,-50); d['LowerArm'+o]=(45,); return d
-STB={'Hips':(-24,),'Spine':(-20,),'Head':(26,),'UpperLegL':(66,),'LowerLegL':(-42,),'UpperLegR':(-26,),'LowerLegR':(-58,),'UpperArmL':(82,-32),'UpperArmR':(38,-78),'LowerArm*':(28,)}
-HIT={'Hips':(24,),'Spine':(16,),'Head':(-26,),'UpperArm*':(74,-34),'LowerArm*':(22,),'UpperLeg*':(38,-8),'LowerLeg*':(-32,)}
-DOWN={'Hips':(82,),'Head':(-14,),'UpperArm*':(4,-68),'LowerArm*':(32,),'UpperLegL':(12,-12),'LowerLegL':(-18,),'UpperLegR':(36,-10),'LowerLegR':(-64,)}
-CHEER={'UpperArm*':(168,-14),'LowerArm*':(24,),'UpperLegL':(58,),'LowerLegL':(-84,),'UpperLegR':(4,),'LowerLegR':(-14,),'Head':(12,),'Chest':(7,)}
-BRD={'Hips':(-4,0,62),'Spine':(-7,0,-14),'Chest':(-4,0,-16),'Head':(6,0,-30),'UpperLegL':(30,-20),'UpperLegR':(30,-20),'LowerLeg*':(-50,),'Foot*':(18,-10),'UpperArmL':(12,-52),'UpperArmR':(6,-46),'LowerArm*':(32,)}
-def wave(base,amp,h=0.,ground=True):
-    def f(p):
-        s,c=math.sin(2*math.pi*p),math.cos(2*math.pi*p); d={k:(tuple(v)+(0,0,0))[:3] for k,v in sym(base).items()}
-        for k,(a,b) in amp.items(): v=d.get(k,(0,0,0)); d[k]=(v[0]+a*s,v[1]+b*c,v[2])
-        return d,h*(1+s)/2,(0,0)
-    return f
-JET={'Hips':(-34,),'Spine':(-4,),'Chest':(6,),'Neck':(12,),'Head':(20,),'UpperLegL':(-4,),'LowerLegL':(-24,),'UpperLegR':(14,),'LowerLegR':(-52,),'Foot*':(-38,),'UpperArm*':(-28,-18),'LowerArm*':(24,)}
-# name: (frames, fn, grounded)
-CLIPS={'Idle':(60,wave(STAND,{'Chest':(2,0),'Spine':(-1,1),'Head':(-2,1),'UpperArmL':(3,2),'UpperArmR':(-3,2)}),1),'Run':(20,lambda p:(*run(p),(0,0)),1),
-'Jump':(18,keys([K(0,R0),K(.25,TUCK),K(.65,TUCK),K(1,FALL)]),0),'Fall':(24,wave(FALL,{'UpperArmL':(9,6),'UpperArmR':(-9,6),'UpperLegL':(6,0)}),0),
-'Land':(10,keys([K(0,FALL),K(.35,SQ),K(1,R0)]),1),'Slide':(24,keys([K(0,R0),K(.22,SLD),K(.8,SLD),K(1,R0)]),1),
-'Roll':(20,keys([K(0,R0)]+[K(.14+.72*i/8,rolled(45*i+10)) for i in range(8)]+[K(.86,rolled(350)),(1,{**R0,'Hips':(-365,)},0,(0,0))]),1),
-'DodgeLeft':(12,keys([K(0,R0),K(.4,dodge(1)),K(1,R1)]),1),'DodgeRight':(12,keys([K(0,R1),K(.4,dodge(-1)),K(1,R0)]),1),
-'Stumble':(20,keys([K(0,R0),K(.3,STB),K(.6,{**SQ,'Hips':(-28,)}),K(1,R0)]),1),'Crash':(30,keys([K(0,R0),K(.15,HIT,.16,(0,.12)),K(.42,DOWN,.1,(0,.4)),K(.55,DOWN,0,(0,.48)),K(.68,{**DOWN,'Hips':(74,)},.05,(0,.52)),K(.8,DOWN,0,(0,.55)),K(1,DOWN,0,(0,.55))]),1),
-'Victory':(40,keys([K(0,STAND),K(.15,SQ),K(.35,CHEER,.28),K(.5,SQ),K(.7,{**CHEER,'UpperLegL':(4,),'LowerLegL':(-14,),'UpperLegR':(58,),'LowerLegR':(-84,)},.28),K(.85,SQ),K(1,STAND)]),1),
-'Hoverboard':(48,wave(BRD,{'UpperArmL':(8,7),'UpperArmR':(-8,7),'Spine':(3,3),'LowerLegL':(-5,0),'LowerLegR':(-5,0),'UpperLegL':(3,0),'UpperLegR':(3,0)}),1),
-'Jetpack':(40,wave(JET,{'UpperLegL':(9,0),'UpperLegR':(-9,0),'UpperArmL':(6,5),'UpperArmR':(-6,5),'Hips':(3,3)},.05),0)}
-def animate(arm,ref):
-    sc=bpy.context.scene; arm.animation_data_create()
-    for n,(fr,fn,gr) in CLIPS.items():
-        act=bpy.data.actions.new(n); act.use_fake_user=True; arm.animation_data.action=act
-        for b in arm.pose.bones: b.rotation_quaternion=(1,0,0,0)
-        for i in range(fr+1):
-            P,h,l=fn(i/fr); setpose(arm,P,(l[0],l[1],0)); z=-lowest(ref)+h if gr else h
-            setpose(arm,P,(l[0],l[1],z))
-            for b in arm.pose.bones: b.keyframe_insert('rotation_quaternion',frame=i)
-            arm.pose.bones['Hips'].keyframe_insert('location',frame=i)
-    arm.animation_data.action=None
 def export(objs,name,anim):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.hide_set(False); o.select_set(True)
@@ -379,7 +304,6 @@ sc=bpy.context.scene; sc.render.fps=30; mat=palette(); arm=rig(); objs={}
 for n,f in CH.items():
     m=Mesh(); f(m); objs[n]=m.obj(n,mat,arm); print('TRIS',n,sum(len(p.vertices)-2 for p in objs[n].data.polygons))
 for n,o in objs.items(): export([arm,o],'CR_'+n,False)
-animate(arm,objs['Zaya']); export([arm],'CR_Animations',True); print('CLIPS',len(CLIPS))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)),'characters.blend'))
 
 # ---- preview sheets: static copies of evaluated poses ----
@@ -396,16 +320,7 @@ bg=next((n for n in w.node_tree.nodes if n.type=='BACKGROUND'),None)
 if bg: bg.inputs[0].default_value=(.42,.5,.62,1); bg.inputs[1].default_value=.7
 sc.render.engine='BLENDER_EEVEE'; sc.view_settings.view_transform='Standard'
 for b in arm.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
-P,h,l=CLIPS['Idle'][1](0); setpose(arm,P)
 cs=[snap(o,i*1.0,0,22) for i,o in enumerate(objs.values())]+[snap(o,i*1.0,0,180-20) for i,o in enumerate(objs.values())]
 for o in objs.values(): o.hide_render=True
 [setattr(c.location,'z',0 if i>=len(objs) else 2.05) for i,c in enumerate(cs)]; cam.location=(5.5,-9,1.95); cam.rotation_euler=(math.radians(90),0,0); cam.data.ortho_scale=12.2; sc.render.resolution_x=2000; sc.render.resolution_y=680; sc.render.filepath=os.path.join(PREV,'cast.png'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(c) for c in cs]
-z=objs['Zaya']; row=[('Run',0),('Run',.125),('Run',.25),('Run',.375),('Jump',.4),('Fall',0),('Land',.35),('Slide',.5),('Roll',.4),('DodgeLeft',.4),('Stumble',.3),('Crash',.15),('Crash',1),('Victory',.35),('Hoverboard',0),('Jetpack',0)]
-for tag,rot in(('side',90),('back',180)):
-    cs=[]
-    for i,(n,p) in enumerate(row):
-        fr,fn,gr=CLIPS[n]; P,h,l=fn(p); setpose(arm,P); zz=-lowest(z)+h if gr else h; setpose(arm,P,(0,0,zz)); cs.append(snap(z,(i%8)*1.5,0,rot)); cs[-1].location.z=(1-i//8)*2.1
-    cam_z=2.0
-    cam.data.ortho_scale=12.4; cam.location=(5.25,-9,1.95); cam.rotation_euler=(math.radians(90),0,0); sc.render.resolution_x=2000; sc.render.resolution_y=720; sc.render.filepath=os.path.join(PREV,f'poses_{tag}.png'); bpy.ops.render.render(write_still=True)
-    for c in cs: bpy.data.objects.remove(c)
-print('DONE')
+print('DONE: now run motion.py for the animation clips')
