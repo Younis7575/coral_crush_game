@@ -2,18 +2,16 @@
 
 Store rules checked: December 2026. Play Console mein jo likha ho, wohi final hai.
 
-## 1. Apni signing key banayein (sirf aap)
-Yeh key aur password kisi ko na dein, GitHub par na dalein, aur do jagah backup rakhein.
-
+## 1. Play Store wali file banayein (sirf aap)
 ```bash
-mkdir -p ~/CoralRushKeys && /Applications/Unity/Hub/Editor/6000.3.31f1/PlaybackEngines/AndroidPlayer/OpenJDK/bin/keytool -genkeypair -v -keystore ~/CoralRushKeys/coralrush-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+bash Tools/ci/sign_aab.sh
 ```
+Pehli dafa yeh signing key banata hai (`~/CoralRushKeys/coralrush-upload.jks`) aur password poochta hai. Phir `Builds/CoralRush-PlayStore.aab` tayyar karta hai. Yahi file upload hoti hai; `CoralRush.aab` nahi.
 
-## 2. Release file banayein
-1. Unity mein project kholein: **Project Settings > Player > Publishing Settings**.
-2. **Custom Keystore** on karein, apni `.jks` file chunein, password khud likhein, alias `upload`.
-3. Package name `com.coralrush.runner` abhi final karein. Publish ke baad kabhi nahi badalta.
-4. Menu **Coral Rush > Build Play Store Bundle (AAB)**. File: `Builds/CoralRush.aab`.
+Password kisi ko na dein aur chat mein na likhein. Key file aur password ka do jagah backup rakhein. Key GitHub par na dalein.
+
+## 2. Agla version
+Unity menu **Coral Rush > Build Play Store Bundle (AAB)** se nayi AAB banayein, phir upar wali command dobara chalayein. Package name `com.coralrush.runner` publish ke baad kabhi nahi badalta.
 
 Menu **Build Game Scene** version number wapas code wala kar deta hai. Har naye upload se pehle `GameSceneBuilder.cs` mein `bundleVersion` aur `bundleVersionCode` barhayein (abhi 3.0.0 / 4).
 
@@ -26,7 +24,7 @@ Menu **Build Game Scene** version number wapas code wala kar deta hai. Har naye 
    - `icon-512.png`, `feature-1024x500.png`, `phone-1.png` se `phone-8.png`
 
 ## 4. Testing
-1. Pehle **Internal testing** par AAB dalein aur apne phone par Play se install karein.
+1. Pehle **Internal testing** par `Builds/CoralRush-PlayStore.aab` dalein aur apne phone par Play se install karein.
 2. Personal account 13 November 2023 ke baad bana ho to **Closed testing** zaroori hai: kam se kam 12 testers, lagatar 14 din opted in. 15 se 20 log rakhein, kyun ke ek bhi kam hua to ginti ruk sakti hai.
 3. Testers se poochein: 3 run ke baad dobara khelna chaha? Kahan maray aur kya wajah samajh aayi? Kya mushkil ya boring laga?
 4. Unka feedback likh kar rakhein. Production access maangte waqt Google poochta hai.
